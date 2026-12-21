@@ -168,8 +168,9 @@ void drawStats() {
     display.printf("%c:%d", lbl[k], seen[k]);
   }
   display.drawLine(0, 36, 127, 36, SSD1306_WHITE);
-  display.setCursor(0, 42);
-  display.printf("W %d  L %d  Push %d", totalWins(), totalLosses(), totalPushes());
+  char wlp[24];
+  snprintf(wlp, sizeof(wlp), "W %d  L %d  P %d", totalWins(), totalLosses(), totalPushes());
+  printCenter(42, wlp);
   display.setCursor(0, 55);
   display.printf("Cards left: %d", cardsLeft());
 }

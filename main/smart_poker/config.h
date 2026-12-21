@@ -4,6 +4,8 @@
 // ================= 刷牌輸入方式（二選一） =================
 // 序列埠模擬：在序列埠打牌面（KS、10H）或 r 隨機抽一張
 #define CARD_INPUT_SERIAL
+// 序列埠模擬時，RC522 刷到任何一張卡＝打一次 r（隨機抽一張）；沒接 RC522 就把這行註解掉
+#define RC522_TAP_RANDOM
 // 實體刷牌：RC522＋TCRT5000（之後寫好 card_input_rfid.h，把上面那行註解掉、打開這行）
 // #define CARD_INPUT_RFID
 
@@ -27,7 +29,7 @@ const int LED_PWM_R = 255, LED_PWM_Y = 255, LED_PWM_G = 130;
 // ================= 有源蜂鳴器 =================
 const int BUZZER = 16;
 
-// ================= 之後實體刷牌用（現在沒用到） =================
+// ================= RC522（序列埠模式的「刷卡＝隨機」也用這組） =================
 const int RC522_SS = 5, RC522_SCK = 18, RC522_MOSI = 23, RC522_MISO = 19, RC522_RST = 4;
 const int IR_DO = 34, IR_AO = 35;
 
