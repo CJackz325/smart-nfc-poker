@@ -52,7 +52,6 @@ void onCard(int id) {
   if (!cardInShoe(id)) { warn("DUPLICATE", "Card already dealt"); return; }
   if (!gameAddCard(id)) { warn("FULL", "Too many cards"); return; }
   beepCard();
-  iconSpin();
   Serial.printf("<< 刷到 %c%s\n", RANK_CHAR[rankOf(id)], SUIT_UTF8[suitOf(id)]);
   changed();
 }

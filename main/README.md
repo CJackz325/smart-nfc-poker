@@ -14,7 +14,7 @@ main/smart_poker/
 ├─ game.h                 一局流程、莊家規則、結算、復原
 ├─ counting.h             Hi-Lo、爆牌機率、建議（模式二）
 ├─ feedback.h             LED 燈號、蜂鳴器
-├─ display.h              OLED 畫面（右側兩張疊牌圖示，每刷一張轉 90°）
+├─ display.h              OLED 畫面
 ├─ card_input.h           刷牌輸入模組的介面（只認三個函式）
 ├─ card_input_serial.h    ← 現在用：序列埠模擬刷牌
 ├─ (card_input_rfid.h)    ← 之後寫：RC522＋TCRT5000 實體刷牌

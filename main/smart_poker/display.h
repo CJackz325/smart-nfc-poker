@@ -1,4 +1,4 @@
-// display.h：OLED 畫面（主畫面、統計畫面、警告）＋右側「兩張疊牌」刷牌圖示
+// display.h：OLED 畫面（主畫面、統計畫面、選單、警告）
 #pragma once
 #include <Wire.h>
 #include <Adafruit_GFX.h>
@@ -28,49 +28,6 @@ void warn(const char* title, const char* text) {
   beepWarn();
   dirty = true;
   Serial.printf("!! %s：%s\n", title, text);
-}
-
-// ---------- 刷牌圖示：每刷一張就順時針轉 90°（連刷同一張也看得出有讀到） ----------
-const int ICON_X = 117, ICON_Y = 41;
-const int SPIN_FRAMES = 8;
-const unsigned long SPIN_FRAME_MS = 25;
-float iconAngle = 0;      // 轉完後停的角度
-float spinFrom = 0;
-int spinFrame = SPIN_FRAMES;   // = SPIN_FRAMES 表示沒在轉
-unsigned long spinAt = 0;
-
-void iconSpin() {
-  spinFrom = iconAngle >= 360 ? iconAngle - 360 : iconAngle;  // 上一次沒轉完也直接從終點接著轉
-  iconAngle = spinFrom + 90;
-  spinFrame = 0;
-  spinAt = millis();
-  dirty = true;
-}
-
-// 畫一張旋轉過的牌（cx,cy 為圖示中心，ox,oy 為這張牌相對中心的位移）
-void drawMiniCard(float cx, float cy, float ox, float oy, float deg) {
-  const float w = 4, h = 5.5;  // 半寬、半高（整張 8×11）
-  float r = deg * PI / 180.0, c = cos(r), s = sin(r);
-  float lx[4] = { ox - w, ox + w, ox + w, ox - w };
-  float ly[4] = { oy - h, oy - h, oy + h, oy + h };
-  float px[4], py[4];
-  for (int i = 0; i < 4; i++) {
-    px[i] = cx + lx[i] * c - ly[i] * s;
-    py[i] = cy + lx[i] * s + ly[i] * c;
-  }
-  // 先塗黑（蓋住後面那張），再畫白框
-  display.fillTriangle(px[0], py[0], px[1], py[1], px[2], py[2], SSD1306_BLACK);
-  display.fillTriangle(px[0], py[0], px[2], py[2], px[3], py[3], SSD1306_BLACK);
-  for (int i = 0; i < 4; i++) {
-    int j = (i + 1) % 4;
-    display.drawLine(px[i], py[i], px[j], py[j], SSD1306_WHITE);
-  }
-}
-
-void drawIcon() {
-  float deg = (spinFrame < SPIN_FRAMES) ? spinFrom + 90.0 * spinFrame / SPIN_FRAMES : iconAngle;
-  drawMiniCard(ICON_X, ICON_Y, -2, -2, deg);  // 後面那張
-  drawMiniCard(ICON_X, ICON_Y, 2, 2, deg);    // 前面那張
 }
 
 // ---------- 畫面元件 ----------
@@ -117,7 +74,7 @@ void printCenter(int y, const char* text, int size = 1) {
 }
 
 // 底部按鈕提示：四格對齊實體按鈕（由左到右 YES、NO、STATS、MENU），0 = 不顯示
-const char SYM_OK = (char)0xFB;    // √
+const char SYM_OK = 1;             // 打勾（自己畫，CP437 的 √ 像根號）
 const char SYM_BACK = 27;          // ←
 const char SYM_NEXT = 25;          // ↓
 void oledFooter(char yes, char no, char stats, char menu) {
@@ -125,6 +82,14 @@ void oledFooter(char yes, char no, char stats, char menu) {
   char syms[4] = { yes, no, stats, menu };
   for (int i = 0; i < 4; i++) {
     if (!syms[i]) continue;
+    if (syms[i] == SYM_OK) {
+      int x = 32 * i + 12, y = 58;     // 打勾，兩條線疊兩次比較粗
+      for (int t = 0; t < 2; t++) {
+        display.drawLine(x, y + t, x + 2, y + 2 + t, SSD1306_WHITE);
+        display.drawLine(x + 2, y + 2 + t, x + 7, y - 3 + t, SSD1306_WHITE);
+      }
+      continue;
+    }
     display.setCursor(32 * i + 13, 55);
     display.write(syms[i]);
   }
@@ -182,7 +147,6 @@ void drawMain() {
     display.setCursor(0, 55);
     display.printf("Cards left: %d", cardsLeft());
   }
-  if (phase != PH_WAIT) drawIcon();
 }
 
 void drawStats() {
@@ -213,18 +177,22 @@ void drawMenu() {
   }
   for (int i = 0; i < MI_COUNT; i++) {
     int y = 13 + i * 9;
+    char item[20];
+    switch (i) {
+      case MI_MODE: snprintf(item, sizeof(item), "Mode: %d", mode); break;
+      case MI_SHUFFLE: snprintf(item, sizeof(item), "Shuffle deck"); break;
+      case MI_RESET: snprintf(item, sizeof(item), "Reset all"); break;
+      default: snprintf(item, sizeof(item), "Sound: %s", soundOn ? "ON" : "OFF"); break;
+    }
+    const int X = 14;   // 選項往內縮，左邊留給 >
     if (i == menuIdx) {
-      display.fillRect(0, y - 1, 128, 9, SSD1306_WHITE);
+      display.setCursor(4, y);
+      display.print('>');
+      display.fillRect(X - 2, y - 1, strlen(item) * 6 + 3, 9, SSD1306_WHITE);  // 只反白文字
       display.setTextColor(SSD1306_BLACK);
     }
-    display.setCursor(2, y);
-    display.print(i == menuIdx ? ">" : " ");
-    switch (i) {
-      case MI_MODE: display.printf("Mode: %d", mode); break;
-      case MI_SHUFFLE: display.print("Shuffle deck"); break;
-      case MI_RESET: display.print("Reset all"); break;
-      case MI_SOUND: display.printf("Sound: %s", soundOn ? "ON" : "OFF"); break;
-    }
+    display.setCursor(X, y);
+    display.print(item);
     display.setTextColor(SSD1306_WHITE);
   }
   oledFooter(SYM_OK, 'x', 0, SYM_NEXT);
@@ -263,11 +231,6 @@ void displayBegin() {
 void displayUpdate() {
   unsigned long now = millis();
   if (warnTitle && (long)(now - warnUntil) >= 0) { warnTitle = nullptr; dirty = true; }
-  if (spinFrame < SPIN_FRAMES && now - spinAt >= SPIN_FRAME_MS) {
-    spinFrame++;
-    spinAt = now;
-    dirty = true;
-  }
   static int lastDots = -1;
   if (phase == PH_DEALING && !statsView && !menuOpen && !warnTitle && dealDots() != lastDots) {
     lastDots = dealDots();
