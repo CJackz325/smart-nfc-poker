@@ -67,23 +67,15 @@ void drawIcon() {
 }
 
 // ---------- 畫面元件 ----------
-// 一手牌（太長時只留最後幾張，前面放 ..）
+// 一手牌：每張 3 格（點數＋花色＋空格），最多放 4 張；超過時前面放 ".." 只留最後 3 張
 void oledHand(int y, const char* label, const int* cards, int n, bool hideHole, bool showTotal) {
   display.setCursor(0, y);
   display.print(label);
-  // 全部放得下最多 13 個字寬；放不下時前面加 ".." 只剩 11 個字寬
-  int start = 0, width = 0, total = 0;
-  for (int i = 0; i < n; i++) total += strlen(RANK_TXT[rankOf(cards[i])]) + 2;
-  int budget = (total > 13) ? 11 : 13;
-  for (int i = n - 1; i >= 0; i--) {
-    int w = strlen(RANK_TXT[rankOf(cards[i])]) + 2;
-    if (width + w > budget) { start = i + 1; break; }
-    width += w;
-  }
-  if (start > 0) display.print("..");
+  int start = 0;
+  if (n > 4) { start = n - 3; display.print(".."); }
   for (int i = start; i < n; i++) {
-    if (hideHole && i == 1) { display.print("[?]"); continue; }
-    display.print(RANK_TXT[rankOf(cards[i])]);
+    if (hideHole && i == 1) { display.print("?? "); continue; }
+    display.write(RANK_CHAR[rankOf(cards[i])]);
     display.write(SUIT_CP437[suitOf(cards[i])]);
     display.print(' ');
   }
