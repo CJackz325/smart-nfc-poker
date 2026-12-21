@@ -10,6 +10,7 @@
 //   card_input.h        刷牌輸入模組的介面 → card_input_serial.h（現在）／card_input_rfid.h（之後）
 //   buttons.h           按鈕防彈跳、短按／長按
 //   actions.h           動作：刷牌、停牌、復原、切換、洗牌
+//   menu.h              選單、YES／NO
 //   console.h           序列埠指令
 //
 // 序列埠監控視窗：115200，結尾選「Newline」。打 help 看指令。
@@ -23,23 +24,25 @@
 #include "card_input.h"
 #include "buttons.h"
 #include "actions.h"
+#include "menu.h"
 #include "console.h"
 
 // 按鈕功能（麵包板由左到右第 1～4 顆）
-//   第 1 顆 GPIO32：長按 洗牌重置
-//   第 2 顆 GPIO25：短按 停牌
-//   第 3 顆 GPIO26：短按 復原上一步
-//   第 4 顆 GPIO27：短按 切換主畫面／統計畫面；長按 切換模式一／二（只能在局與局之間）
+//   第 1 顆 GPIO32 MENU：短按 打開選單／選單裡換下一個
+//   第 2 顆 GPIO25 VIEW：短按 切換主畫面／統計畫面；長按 顯示／隱藏建議（模式二）
+//   第 3 顆 GPIO26 NO  ：短按 復原上一步；選單裡＝返回
+//   第 4 顆 GPIO27 YES ：短按 停牌；選單裡＝確認
+enum { BTN_MENU, BTN_VIEW, BTN_NO, BTN_YES };
+
 void handleButtons() {
   for (int i = 0; i < NUM_BTN; i++) {
     BtnEvent e = updateButton(btn[i]);
     if (e == BTN_NONE) continue;
-    int n = i + 1;  // 第幾顆
-    if (n == 1 && e == BTN_LONG_PRESS) onShuffle();
-    if (n == 2 && e == BTN_SHORT_PRESS) onStand();
-    if (n == 3 && e == BTN_SHORT_PRESS) onUndo();
-    if (n == 4 && e == BTN_SHORT_PRESS) onView();
-    if (n == 4 && e == BTN_LONG_PRESS) onMode();
+    if (i == BTN_MENU && e == BTN_SHORT_PRESS) onMenu();
+    if (i == BTN_VIEW && e == BTN_SHORT_PRESS) onView();
+    if (i == BTN_VIEW && e == BTN_LONG_PRESS) onHint();
+    if (i == BTN_NO && e == BTN_SHORT_PRESS) onNo();
+    if (i == BTN_YES && e == BTN_SHORT_PRESS) onYes();
   }
 }
 
@@ -55,7 +58,7 @@ void setup() {
   Serial.println("（刷牌輸入：序列埠模擬）");
 #endif
   printHelp();
-  resetShoe();
+  resetAll();
   changed();
 }
 
@@ -63,6 +66,7 @@ void loop() {
   handleButtons();
   handleSerial();
   onCard(cardInputPoll());
+  menuUpdate();
   updateBuzzer();
   displayUpdate();
 }

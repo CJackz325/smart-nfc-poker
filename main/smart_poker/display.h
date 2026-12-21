@@ -7,6 +7,13 @@
 Adafruit_SSD1306 display(128, 64, &Wire, -1);
 
 bool statsView = false;   // false = 主畫面，true = 統計畫面
+bool showHint = true;     // 模式二要不要顯示爆牌機率＋建議（VIEW 長按切換）
+
+// 選單（邏輯在 menu.h，這裡只負責畫）
+enum MenuItem { MI_MODE, MI_SHUFFLE, MI_RESET, MI_SOUND, MI_COUNT };
+bool menuOpen = false;
+int menuIdx = 0;
+bool menuConfirm = false; // 正在問「確定嗎？YES/NO」
 bool dirty = true;        // 需要重畫
 
 // 警告訊息（顯示 WARN_SHOW_MS）
@@ -86,11 +93,16 @@ void oledHand(int y, const char* label, const int* cards, int n, bool hideHole, 
   }
 }
 
+// 標題列：左邊文字，右上角局數流水號 #N
 void oledHeader(const char* text) {
   display.fillRect(0, 0, 128, 10, SSD1306_WHITE);
   display.setTextColor(SSD1306_BLACK);
   display.setCursor(2, 1);
   display.print(text);
+  char no[8];
+  snprintf(no, sizeof(no), "#%d", roundNumber());
+  display.setCursor(127 - 6 * strlen(no), 1);
+  display.print(no);
   display.setTextColor(SSD1306_WHITE);
 }
 
@@ -106,7 +118,7 @@ int dealDots() { return (millis() / DOT_MS) % 4; }
 
 void drawMain() {
   char head[24];
-  snprintf(head, sizeof(head), "MODE%d  %s%s", mode, PHASE_TXT[phase], phase == PH_DEALING ? DOTS[dealDots()] : "");
+  snprintf(head, sizeof(head), "M%d %s%s", mode, PHASE_TXT[phase], phase == PH_DEALING ? DOTS[dealDots()] : "");
   oledHeader(head);
 
   if (phase == PH_WAIT) {
@@ -129,7 +141,7 @@ void drawMain() {
     oledHand(22, "D: ", dCards, dN, !holeShown, holeShown);
     if (mode == 2) {
       oledCount(34);
-      if (phase == PH_PLAYER) {
+      if (phase == PH_PLAYER && showHint) {
         display.setCursor(0, 44);
         display.printf("Bust%d%% Adv:%s", bustPercent(), advice());
       }
@@ -149,7 +161,7 @@ void drawMain() {
 }
 
 void drawStats() {
-  oledHeader("STATS (seen cards)");
+  oledHeader("STATS seen");
   int seen[10] = { 0 };  // A,2..9,T
   for (int i = 0; i < 52; i++) if (visible(i)) seen[pointOf(i) - 1]++;
   const char* lbl = "A23456789T";
@@ -164,6 +176,38 @@ void drawStats() {
   display.printf("Cards left: %d", cardsLeft());
 }
 
+void drawMenu() {
+  oledHeader("MENU");
+  if (menuConfirm) {
+    display.setTextSize(2);
+    display.setCursor(4, 16);
+    display.print(menuIdx == MI_SHUFFLE ? "Shuffle?" : "Reset all?");
+    display.setTextSize(1);
+    display.setCursor(4, 36);
+    display.print(menuIdx == MI_SHUFFLE ? "Clear deck record" : "Clear stats & #");
+    display.setCursor(4, 54);
+    display.print("YES: do it  NO: back");
+    return;
+  }
+  for (int i = 0; i < MI_COUNT; i++) {
+    int y = 13 + i * 10;
+    if (i == menuIdx) {
+      display.fillRect(0, y - 1, 128, 10, SSD1306_WHITE);
+      display.setTextColor(SSD1306_BLACK);
+    }
+    display.setCursor(4, y);
+    switch (i) {
+      case MI_MODE: display.printf("Mode: %d", mode); break;
+      case MI_SHUFFLE: display.print("Shuffle deck"); break;
+      case MI_RESET: display.print("Reset all"); break;
+      case MI_SOUND: display.printf("Sound: %s", soundOn ? "ON" : "OFF"); break;
+    }
+    display.setTextColor(SSD1306_WHITE);
+  }
+  display.setCursor(0, 55);
+  display.print("MENU:next YES:ok NO:x");
+}
+
 void drawScreen() {
   display.clearDisplay();
   display.setTextSize(1);
@@ -176,6 +220,8 @@ void drawScreen() {
     display.setTextSize(1);
     display.setCursor(4, 46);
     display.print(warnText);
+  } else if (menuOpen) {
+    drawMenu();
   } else if (statsView) {
     drawStats();
   } else {
@@ -201,7 +247,7 @@ void displayUpdate() {
     dirty = true;
   }
   static int lastDots = -1;
-  if (phase == PH_DEALING && !statsView && !warnTitle && dealDots() != lastDots) {
+  if (phase == PH_DEALING && !statsView && !menuOpen && !warnTitle && dealDots() != lastDots) {
     lastDots = dealDots();
     dirty = true;
   }

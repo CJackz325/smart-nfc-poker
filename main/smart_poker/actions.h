@@ -24,7 +24,7 @@ const char* outcomeText() {
 }
 
 void printState() {
-  Serial.printf("[Mode %d] %s\n", mode, PHASE_TXT[phase]);
+  Serial.printf("[#%d Mode %d] %s\n", roundNumber(), mode, PHASE_TXT[phase]);
   serialHand("  P: ", pCards, pN, false);
   Serial.println();
   serialHand("  D: ", dCards, dN, !holeShown);
@@ -84,6 +84,26 @@ void onMode() {
 void onShuffle() {
   resetShoe();
   beepShuffle();
-  Serial.println("<< 洗牌重置：計數與紀錄全部清除");
+  Serial.println("<< 洗牌：整副牌紀錄清除（Hi-Lo 重算），戰績和局數保留");
   changed();
+}
+
+void onResetAll() {
+  resetAll();
+  beepShuffle();
+  Serial.println("<< 全部重來：洗牌＋戰績、局數歸零");
+  changed();
+}
+
+void onHint() {
+  showHint = !showHint;
+  Serial.printf("<< 建議 %s\n", showHint ? "顯示" : "隱藏");
+  dirty = true;
+}
+
+void onSound() {
+  soundOn = !soundOn;
+  if (!soundOn) { beepsLeft = 0; digitalWrite(BUZZER, LOW); }
+  Serial.printf("<< 聲音 %s\n", soundOn ? "開" : "關");
+  dirty = true;
 }

@@ -21,6 +21,8 @@ const uint8_t OLED_ADDR = 0x3C;
 
 // ================= LED 燈號（結算：綠勝、紅負、黃平） =================
 const int LED_RED = 13, LED_YELLOW = 14, LED_GREEN = 33;
+// 亮的時候的亮度（PWM 0~255），綠燈比較亮所以調低
+const int LED_PWM_R = 255, LED_PWM_Y = 255, LED_PWM_G = 130;
 
 // ================= 有源蜂鳴器 =================
 const int BUZZER = 16;

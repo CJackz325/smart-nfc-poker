@@ -1,0 +1,63 @@
+// menu.h：選單＋YES／NO 按鈕的意思
+//
+// MENU 短按：打開選單；選單裡換下一個選項
+// YES：選單裡＝執行／確認；平常＝停牌（只有玩家回合能停牌）
+// NO ：選單裡＝返回／離開；平常＝復原上一步
+// 選單選項：Mode（切換模式 1/2）、Shuffle deck（洗牌，要再按 YES 確認）、
+//           Reset all（戰績、局數歸零，要再按 YES 確認）、Sound（聲音開關）
+#pragma once
+
+const unsigned long MENU_TIMEOUT_MS = 15000;  // 選單放著不動 15 秒自動關掉
+unsigned long menuTouchedAt = 0;
+
+void menuClose() {
+  menuOpen = false;
+  menuConfirm = false;
+  dirty = true;
+}
+
+void onMenu() {
+  menuTouchedAt = millis();
+  if (!menuOpen) {
+    menuOpen = true;
+    menuIdx = 0;
+    menuConfirm = false;
+  } else if (!menuConfirm) {
+    menuIdx = (menuIdx + 1) % MI_COUNT;
+  }
+  beepClick();
+  dirty = true;
+}
+
+void onYes() {
+  if (!menuOpen) { onStand(); return; }
+  menuTouchedAt = millis();
+  switch (menuIdx) {
+    case MI_MODE:
+      onMode();         // 打到一半會跳警告，選單保持開著
+      break;
+    case MI_SOUND:
+      onSound();
+      break;
+    case MI_SHUFFLE:
+    case MI_RESET:
+      if (!menuConfirm) { menuConfirm = true; beepClick(); break; }
+      if (menuIdx == MI_SHUFFLE) onShuffle(); else onResetAll();
+      menuClose();
+      break;
+  }
+  dirty = true;
+}
+
+void onNo() {
+  if (!menuOpen) { onUndo(); return; }
+  menuTouchedAt = millis();
+  if (menuConfirm) menuConfirm = false;   // 先退回選單
+  else menuClose();
+  beepClick();
+  dirty = true;
+}
+
+void menuUpdate() {
+  if (menuOpen && millis() - menuTouchedAt >= MENU_TIMEOUT_MS) menuClose();
+}
