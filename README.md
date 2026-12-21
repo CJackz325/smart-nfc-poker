@@ -17,10 +17,11 @@ smart-nfc-poker/
 │  ├─ rc522_test/         RC522 讀卡
 │  └─ tcrt5000_test/      紅外線感測（DO34 / AO35）
 └─ main/                  主程式
-   └─ blackjack_core/     21 點主程式（目前暫停，等零件都測完再整合）
+   ├─ smart_poker/        ★ 21 點主程式（多檔模組；刷牌目前用序列埠模擬）
+   └─ blackjack_core/     舊的單檔版本（已由 smart_poker 取代，留著參考）
 ```
 
-主程式之後會拆成 `.ino`＋多個 `.h` 模組（見 [main/README.md](main/README.md)）。
+主程式說明、模組分工、序列埠指令見 [main/README.md](main/README.md)。
 
 ## 需要的函式庫
 

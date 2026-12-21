@@ -1,0 +1,43 @@
+// console.h：序列埠指令（115200，結尾選「Newline」或「Both NL & CR」）
+// 牌面／隨機交給刷牌輸入模組（card_input_*.h）看，其餘是指令
+#pragma once
+
+void printHelp() {
+  Serial.println("---- 指令（一行可以打好幾個，用空白隔開）----");
+#if defined(CARD_INPUT_SERIAL)
+  Serial.println("  刷牌：KS 5H 10D TC AC（點數 A 2~9 10/T J Q K，花色 S H D C）");
+  Serial.println("  隨機：r 抽一張、r4 連抽四張（開局）");
+#endif
+  Serial.println("  stand 停牌｜undo 復原｜view 切換畫面｜mode 切換模式｜shuffle 洗牌重置｜status 目前狀態｜help");
+}
+
+void handleToken(char* t) {
+  for (char* p = t; *p; p++) *p = tolower(*p);
+  if (strcmp(t, "stand") == 0 || strcmp(t, "s") == 0) onStand();
+  else if (strcmp(t, "undo") == 0 || strcmp(t, "u") == 0) onUndo();
+  else if (strcmp(t, "view") == 0) onView();
+  else if (strcmp(t, "mode") == 0) onMode();
+  else if (strcmp(t, "shuffle") == 0) onShuffle();
+  else if (strcmp(t, "status") == 0) printState();
+  else if (strcmp(t, "help") == 0 || strcmp(t, "?") == 0) printHelp();
+  else if (!cardInputToken(t)) {
+    Serial.printf("!! 看不懂「%s」，打 help 看指令\n", t);
+    onCard(CARD_UNKNOWN);
+  }
+}
+
+void handleSerial() {
+  static char line[96];
+  static int len = 0;
+  while (Serial.available()) {
+    char c = Serial.read();
+    if (c == '\n' || c == '\r') {
+      line[len] = 0;
+      len = 0;
+      char* tok = strtok(line, " ,");
+      while (tok) { handleToken(tok); tok = strtok(nullptr, " ,"); }
+    } else if (len < (int)sizeof(line) - 1) {
+      line[len++] = c;
+    }
+  }
+}

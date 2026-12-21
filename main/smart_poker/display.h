@@ -1,0 +1,212 @@
+// display.h：OLED 畫面（主畫面、統計畫面、警告）＋右側「兩張疊牌」刷牌圖示
+#pragma once
+#include <Wire.h>
+#include <Adafruit_GFX.h>
+#include <Adafruit_SSD1306.h>
+
+Adafruit_SSD1306 display(128, 64, &Wire, -1);
+
+bool statsView = false;   // false = 主畫面，true = 統計畫面
+bool dirty = true;        // 需要重畫
+
+// 警告訊息（顯示 WARN_SHOW_MS）
+const char* warnTitle = nullptr;
+const char* warnText = "";
+unsigned long warnUntil = 0;
+
+void warn(const char* title, const char* text) {
+  warnTitle = title;
+  warnText = text;
+  warnUntil = millis() + WARN_SHOW_MS;
+  beepWarn();
+  dirty = true;
+  Serial.printf("!! %s：%s\n", title, text);
+}
+
+// ---------- 刷牌圖示：每刷一張就順時針轉 90°（連刷同一張也看得出有讀到） ----------
+const int ICON_X = 117, ICON_Y = 41;
+const int SPIN_FRAMES = 8;
+const unsigned long SPIN_FRAME_MS = 25;
+float iconAngle = 0;      // 轉完後停的角度
+float spinFrom = 0;
+int spinFrame = SPIN_FRAMES;   // = SPIN_FRAMES 表示沒在轉
+unsigned long spinAt = 0;
+
+void iconSpin() {
+  spinFrom = iconAngle >= 360 ? iconAngle - 360 : iconAngle;  // 上一次沒轉完也直接從終點接著轉
+  iconAngle = spinFrom + 90;
+  spinFrame = 0;
+  spinAt = millis();
+  dirty = true;
+}
+
+// 畫一張旋轉過的牌（cx,cy 為圖示中心，ox,oy 為這張牌相對中心的位移）
+void drawMiniCard(float cx, float cy, float ox, float oy, float deg) {
+  const float w = 4, h = 5.5;  // 半寬、半高（整張 8×11）
+  float r = deg * PI / 180.0, c = cos(r), s = sin(r);
+  float lx[4] = { ox - w, ox + w, ox + w, ox - w };
+  float ly[4] = { oy - h, oy - h, oy + h, oy + h };
+  float px[4], py[4];
+  for (int i = 0; i < 4; i++) {
+    px[i] = cx + lx[i] * c - ly[i] * s;
+    py[i] = cy + lx[i] * s + ly[i] * c;
+  }
+  // 先塗黑（蓋住後面那張），再畫白框
+  display.fillTriangle(px[0], py[0], px[1], py[1], px[2], py[2], SSD1306_BLACK);
+  display.fillTriangle(px[0], py[0], px[2], py[2], px[3], py[3], SSD1306_BLACK);
+  for (int i = 0; i < 4; i++) {
+    int j = (i + 1) % 4;
+    display.drawLine(px[i], py[i], px[j], py[j], SSD1306_WHITE);
+  }
+}
+
+void drawIcon() {
+  float deg = (spinFrame < SPIN_FRAMES) ? spinFrom + 90.0 * spinFrame / SPIN_FRAMES : iconAngle;
+  drawMiniCard(ICON_X, ICON_Y, -2, -2, deg);  // 後面那張
+  drawMiniCard(ICON_X, ICON_Y, 2, 2, deg);    // 前面那張
+}
+
+// ---------- 畫面元件 ----------
+// 一手牌（太長時只留最後幾張，前面放 ..）
+void oledHand(int y, const char* label, const int* cards, int n, bool hideHole, bool showTotal) {
+  display.setCursor(0, y);
+  display.print(label);
+  // 全部放得下最多 13 個字寬；放不下時前面加 ".." 只剩 11 個字寬
+  int start = 0, width = 0, total = 0;
+  for (int i = 0; i < n; i++) total += strlen(RANK_TXT[rankOf(cards[i])]) + 2;
+  int budget = (total > 13) ? 11 : 13;
+  for (int i = n - 1; i >= 0; i--) {
+    int w = strlen(RANK_TXT[rankOf(cards[i])]) + 2;
+    if (width + w > budget) { start = i + 1; break; }
+    width += w;
+  }
+  if (start > 0) display.print("..");
+  for (int i = start; i < n; i++) {
+    if (hideHole && i == 1) { display.print("[?]"); continue; }
+    display.print(RANK_TXT[rankOf(cards[i])]);
+    display.write(SUIT_CP437[suitOf(cards[i])]);
+    display.print(' ');
+  }
+  if (showTotal && n > 0) {
+    display.setCursor(104, y);
+    display.print('=');
+    display.print(handValue(cards, n, nullptr));
+  }
+}
+
+void oledHeader(const char* text) {
+  display.fillRect(0, 0, 128, 10, SSD1306_WHITE);
+  display.setTextColor(SSD1306_BLACK);
+  display.setCursor(2, 1);
+  display.print(text);
+  display.setTextColor(SSD1306_WHITE);
+}
+
+void oledCount(int y) {
+  display.setCursor(0, y);
+  display.printf("RC %+d  TC %+.1f", runningCount(), trueCount());
+}
+
+void drawMain() {
+  char head[24];
+  snprintf(head, sizeof(head), "MODE%d  %s", mode, PHASE_TXT[phase]);
+  oledHeader(head);
+
+  if (phase == PH_WAIT) {
+    display.setCursor(4, 20);
+    display.print(mode == 1 ? "Mode 1: Dealer view" : "Mode 2: Player view");
+    display.setCursor(4, 34);
+    display.print("Deal a card to start");
+    if (mode == 2) oledCount(46);
+  } else if (phase == PH_RESULT) {
+    oledHand(12, "P: ", pCards, pN, false, true);
+    oledHand(22, "D: ", dCards, dN, false, true);
+    display.setTextSize(2);
+    display.setCursor(0, 33);
+    display.print(outcome == OUT_WIN ? "WIN" : outcome == OUT_BJ_WIN ? "BJ WIN" : outcome == OUT_LOSE ? "LOSE" : "PUSH");
+    display.setTextSize(1);
+    display.setCursor(0, 55);
+    display.print(reason);
+  } else {
+    oledHand(12, "P: ", pCards, pN, false, true);
+    oledHand(22, "D: ", dCards, dN, !holeShown, holeShown);
+    if (mode == 2) {
+      oledCount(34);
+      if (phase == PH_PLAYER) {
+        display.setCursor(0, 44);
+        display.printf("Bust%d%% Adv:%s", bustPercent(), advice());
+      }
+    } else if (phase == PH_PLAYER) {
+      display.setCursor(0, 38);
+      display.print("Hit or STAND");
+    } else if (phase == PH_DEALER) {
+      display.setCursor(0, 38);
+      display.print("Dealer to 17");
+    }
+  }
+  if (phase != PH_RESULT) {
+    display.setCursor(0, 55);
+    display.printf("Cards left: %d", cardsLeft());
+  }
+  if (phase != PH_WAIT) drawIcon();
+}
+
+void drawStats() {
+  oledHeader("STATS (seen cards)");
+  int seen[10] = { 0 };  // A,2..9,T
+  for (int i = 0; i < 52; i++) if (visible(i)) seen[pointOf(i) - 1]++;
+  const char* lbl = "A23456789T";
+  for (int k = 0; k < 10; k++) {
+    display.setCursor((k % 5) * 25, 14 + (k / 5) * 10);
+    display.printf("%c:%d", lbl[k], seen[k]);
+  }
+  display.drawLine(0, 36, 127, 36, SSD1306_WHITE);
+  display.setCursor(0, 42);
+  display.printf("W %d  L %d  Push %d", totalWins(), totalLosses(), totalPushes());
+  display.setCursor(0, 55);
+  display.printf("Cards left: %d", cardsLeft());
+}
+
+void drawScreen() {
+  display.clearDisplay();
+  display.setTextSize(1);
+  display.setTextColor(SSD1306_WHITE);
+  if (warnTitle) {
+    oledHeader("! WARNING");
+    display.setTextSize(2);
+    display.setCursor(4, 20);
+    display.print(warnTitle);
+    display.setTextSize(1);
+    display.setCursor(4, 46);
+    display.print(warnText);
+  } else if (statsView) {
+    drawStats();
+  } else {
+    drawMain();
+  }
+  display.display();
+}
+
+void displayBegin() {
+  Wire.begin(OLED_SDA, OLED_SCL);
+  if (!display.begin(SSD1306_SWITCHCAPVCC, OLED_ADDR)) Serial.println("OLED 找不到，請檢查接線");
+  Wire.setClock(400000);  // I2C 加速，圖示轉起來比較順
+  display.cp437(true);
+}
+
+// loop() 一直呼叫：處理警告到期、圖示動畫、需要時重畫
+void displayUpdate() {
+  unsigned long now = millis();
+  if (warnTitle && (long)(now - warnUntil) >= 0) { warnTitle = nullptr; dirty = true; }
+  if (spinFrame < SPIN_FRAMES && now - spinAt >= SPIN_FRAME_MS) {
+    spinFrame++;
+    spinAt = now;
+    dirty = true;
+  }
+  static unsigned long lastDraw = 0;
+  if (dirty && now - lastDraw >= 20) {
+    dirty = false;
+    lastDraw = now;
+    drawScreen();
+  }
+}
