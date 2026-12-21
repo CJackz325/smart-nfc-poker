@@ -99,9 +99,14 @@ void oledCount(int y) {
   display.printf("RC %+d  TC %+.1f", runningCount(), trueCount());
 }
 
+// DEALING 後面的動態點點：. → .. → ... → (空) 循環
+const unsigned long DOT_MS = 400;
+const char* DOTS[4] = { "", ".", "..", "..." };
+int dealDots() { return (millis() / DOT_MS) % 4; }
+
 void drawMain() {
   char head[24];
-  snprintf(head, sizeof(head), "MODE%d  %s", mode, PHASE_TXT[phase]);
+  snprintf(head, sizeof(head), "MODE%d  %s%s", mode, PHASE_TXT[phase], phase == PH_DEALING ? DOTS[dealDots()] : "");
   oledHeader(head);
 
   if (phase == PH_WAIT) {
@@ -193,6 +198,11 @@ void displayUpdate() {
   if (spinFrame < SPIN_FRAMES && now - spinAt >= SPIN_FRAME_MS) {
     spinFrame++;
     spinAt = now;
+    dirty = true;
+  }
+  static int lastDots = -1;
+  if (phase == PH_DEALING && !statsView && !warnTitle && dealDots() != lastDots) {
+    lastDots = dealDots();
     dirty = true;
   }
   static unsigned long lastDraw = 0;
