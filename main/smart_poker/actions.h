@@ -41,17 +41,20 @@ void printState() {
 
 void changed() {
   dirty = true;
-  updateLeds();
+  ledStateChanged();
   printState();
 }
 
 // ---------- 動作 ----------
 void onCard(int id) {
   if (id == CARD_NONE) return;
+  ledInput();
+  if (menuOpen) { warn("MENU OPEN", "Close menu first"); return; }
   if (id == CARD_UNKNOWN) { warn("UNKNOWN", "Not a card"); return; }
   if (!cardInShoe(id)) { warn("DUPLICATE", "Card already dealt"); return; }
   if (!gameAddCard(id)) { warn("FULL", "Too many cards"); return; }
   beepCard();
+  ledOk();
   Serial.printf("<< 刷到 %c%s\n", RANK_CHAR[rankOf(id)], SUIT_UTF8[suitOf(id)]);
   changed();
 }

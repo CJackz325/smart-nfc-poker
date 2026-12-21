@@ -38,6 +38,7 @@ void handleButtons() {
   for (int i = 0; i < NUM_BTN; i++) {
     BtnEvent e = updateButton(btn[i]);
     if (e == BTN_NONE) continue;
+    ledInput();
     if (i == BTN_YES && e == BTN_SHORT_PRESS) onYes();
     if (i == BTN_NO && e == BTN_SHORT_PRESS) onNo();
     if (i == BTN_STATS && e == BTN_SHORT_PRESS) onView();
@@ -68,5 +69,6 @@ void loop() {
   onCard(cardInputPoll());
   menuUpdate();
   updateBuzzer();
+  updateLeds();
   displayUpdate();
 }
