@@ -8,7 +8,7 @@ void printHelp() {
   Serial.println("  刷牌：KS 5H TD AC（點數 A 2~9 T J Q K，T=10；花色 S♠ H♥ D♦ C♣）");
   Serial.println("  隨機：r 抽一張、r4 連抽四張（開局）");
 #endif
-  Serial.println("  按鈕：menu 選單｜view 切換畫面｜no 取消/復原｜yes 確認/停牌");
+  Serial.println("  按鈕：yes 確認/停牌｜no 取消/復原｜stats 切換畫面｜menu 選單");
   Serial.println("  直接指令：stand 停牌｜undo 復原｜mode 切換模式｜shuffle 洗牌｜reset 全部重來｜hint 建議開關｜sound 聲音開關｜status｜help");
 }
 
@@ -16,7 +16,7 @@ void handleToken(char* t) {
   for (char* p = t; *p; p++) *p = tolower(*p);
   if (strcmp(t, "stand") == 0 || strcmp(t, "s") == 0) onStand();
   else if (strcmp(t, "undo") == 0 || strcmp(t, "u") == 0) onUndo();
-  else if (strcmp(t, "view") == 0) onView();
+  else if (strcmp(t, "view") == 0 || strcmp(t, "stats") == 0) onView();
   else if (strcmp(t, "mode") == 0) onMode();
   else if (strcmp(t, "shuffle") == 0) onShuffle();
   else if (strcmp(t, "reset") == 0) onResetAll();
