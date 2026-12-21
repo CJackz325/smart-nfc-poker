@@ -28,21 +28,21 @@
 #include "console.h"
 
 // 按鈕功能（麵包板由左到右第 1～4 顆）
-//   第 1 顆 GPIO32 MENU：短按 打開選單／選單裡換下一個
-//   第 2 顆 GPIO25 VIEW：短按 切換主畫面／統計畫面；長按 顯示／隱藏建議（模式二）
-//   第 3 顆 GPIO26 NO  ：短按 復原上一步；選單裡＝返回
-//   第 4 顆 GPIO27 YES ：短按 停牌；選單裡＝確認
-enum { BTN_MENU, BTN_VIEW, BTN_NO, BTN_YES };
+//   第 1 顆 GPIO32 YES  ：短按 停牌；選單裡＝確認
+//   第 2 顆 GPIO25 NO   ：短按 復原上一步；選單裡＝返回
+//   第 3 顆 GPIO26 STATS：短按 切換主畫面／統計畫面；長按 顯示／隱藏建議（模式二）
+//   第 4 顆 GPIO27 MENU ：短按 打開選單／選單裡換下一個
+enum { BTN_YES, BTN_NO, BTN_STATS, BTN_MENU };
 
 void handleButtons() {
   for (int i = 0; i < NUM_BTN; i++) {
     BtnEvent e = updateButton(btn[i]);
     if (e == BTN_NONE) continue;
-    if (i == BTN_MENU && e == BTN_SHORT_PRESS) onMenu();
-    if (i == BTN_VIEW && e == BTN_SHORT_PRESS) onView();
-    if (i == BTN_VIEW && e == BTN_LONG_PRESS) onHint();
-    if (i == BTN_NO && e == BTN_SHORT_PRESS) onNo();
     if (i == BTN_YES && e == BTN_SHORT_PRESS) onYes();
+    if (i == BTN_NO && e == BTN_SHORT_PRESS) onNo();
+    if (i == BTN_STATS && e == BTN_SHORT_PRESS) onView();
+    if (i == BTN_STATS && e == BTN_LONG_PRESS) onHint();
+    if (i == BTN_MENU && e == BTN_SHORT_PRESS) onMenu();
   }
 }
 

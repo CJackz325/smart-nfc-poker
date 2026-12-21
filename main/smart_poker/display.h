@@ -7,7 +7,7 @@
 Adafruit_SSD1306 display(128, 64, &Wire, -1);
 
 bool statsView = false;   // false = 主畫面，true = 統計畫面
-bool showHint = true;     // 模式二要不要顯示爆牌機率＋建議（VIEW 長按切換）
+bool showHint = true;     // 模式二要不要顯示爆牌機率＋建議（STATS 長按切換）
 
 // 選單（邏輯在 menu.h，這裡只負責畫）
 enum MenuItem { MI_MODE, MI_SHUFFLE, MI_RESET, MI_SOUND, MI_COUNT };
@@ -93,17 +93,42 @@ void oledHand(int y, const char* label, const int* cards, int n, bool hideHole, 
   }
 }
 
-// 標題列：左邊文字，右上角局數流水號 #N
-void oledHeader(const char* text) {
+// 標題列：左邊文字，右上角局數流水號 #N（覆蓋視窗如 MENU、STATS 不顯示流水號）
+void oledHeader(const char* text, bool showRound = true) {
   display.fillRect(0, 0, 128, 10, SSD1306_WHITE);
   display.setTextColor(SSD1306_BLACK);
   display.setCursor(2, 1);
   display.print(text);
-  char no[8];
-  snprintf(no, sizeof(no), "#%d", roundNumber());
-  display.setCursor(127 - 6 * strlen(no), 1);
-  display.print(no);
+  if (showRound) {
+    char no[8];
+    snprintf(no, sizeof(no), "#%d", roundNumber());
+    display.setCursor(127 - 6 * strlen(no), 1);
+    display.print(no);
+  }
   display.setTextColor(SSD1306_WHITE);
+}
+
+// 文字水平置中（size = 字體倍率，每個字 6×size 寬）
+void printCenter(int y, const char* text, int size = 1) {
+  display.setTextSize(size);
+  display.setCursor((128 - (int)strlen(text) * 6 * size) / 2, y);
+  display.print(text);
+  display.setTextSize(1);
+}
+
+// 底部按鈕提示：四格對齊實體按鈕（由左到右 YES、NO、STATS、MENU），0 = 不顯示
+const char SYM_OK = (char)0xFB;    // √
+const char SYM_BACK = 27;          // ←
+const char SYM_NEXT = 25;          // ↓
+void oledFooter(char yes, char no, char stats, char menu) {
+  display.drawLine(0, 52, 127, 52, SSD1306_WHITE);
+  char syms[4] = { yes, no, stats, menu };
+  for (int i = 0; i < 4; i++) {
+    if (!syms[i]) continue;
+    display.setCursor(32 * i + 13, 55);
+    display.write(syms[i]);
+  }
+  for (int i = 1; i < 4; i++) display.drawLine(32 * i, 54, 32 * i, 63, SSD1306_WHITE);  // 分隔線
 }
 
 void oledCount(int y) {
@@ -161,7 +186,7 @@ void drawMain() {
 }
 
 void drawStats() {
-  oledHeader("STATS seen");
+  oledHeader("< STATS", false);
   int seen[10] = { 0 };  // A,2..9,T
   for (int i = 0; i < 52; i++) if (visible(i)) seen[pointOf(i) - 1]++;
   const char* lbl = "A23456789T";
@@ -177,25 +202,23 @@ void drawStats() {
 }
 
 void drawMenu() {
-  oledHeader("MENU");
+  oledHeader("< MENU", false);
   if (menuConfirm) {
-    display.setTextSize(2);
-    display.setCursor(4, 16);
-    display.print(menuIdx == MI_SHUFFLE ? "Shuffle?" : "Reset all?");
-    display.setTextSize(1);
-    display.setCursor(4, 36);
-    display.print(menuIdx == MI_SHUFFLE ? "Clear deck record" : "Clear stats & #");
-    display.setCursor(4, 54);
-    display.print("YES: do it  NO: back");
+    // 確認頁：外框＋置中文字
+    display.drawRect(2, 12, 124, 38, SSD1306_WHITE);
+    printCenter(17, menuIdx == MI_SHUFFLE ? "Shuffle?" : "Reset?", 2);
+    printCenter(37, menuIdx == MI_SHUFFLE ? "Clear deck record" : "Clear stats & #");
+    oledFooter(SYM_OK, SYM_BACK, 0, 0);
     return;
   }
   for (int i = 0; i < MI_COUNT; i++) {
-    int y = 13 + i * 10;
+    int y = 13 + i * 9;
     if (i == menuIdx) {
-      display.fillRect(0, y - 1, 128, 10, SSD1306_WHITE);
+      display.fillRect(0, y - 1, 128, 9, SSD1306_WHITE);
       display.setTextColor(SSD1306_BLACK);
     }
-    display.setCursor(4, y);
+    display.setCursor(2, y);
+    display.print(i == menuIdx ? ">" : " ");
     switch (i) {
       case MI_MODE: display.printf("Mode: %d", mode); break;
       case MI_SHUFFLE: display.print("Shuffle deck"); break;
@@ -204,8 +227,7 @@ void drawMenu() {
     }
     display.setTextColor(SSD1306_WHITE);
   }
-  display.setCursor(0, 55);
-  display.print("MENU:next YES:ok NO:x");
+  oledFooter(SYM_OK, 'x', 0, SYM_NEXT);
 }
 
 void drawScreen() {
