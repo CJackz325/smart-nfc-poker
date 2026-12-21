@@ -25,7 +25,10 @@ const char* reason = "";        // 結算原因，例如 "Dealer BUST"
 
 // 整副牌（洗牌後）已結束的局
 bool shoeUsed[52];              // 之前的局發過的牌
+
+// 跨洗牌保留，只有重新開機或選單的 Reset all 才歸零
 int wins = 0, losses = 0, pushes = 0;
+int roundsDone = 0;             // 已經結束的局數（局數流水號用）
 
 int mode = 2;                   // 1 = 判斷模式，2 = 玩家視角（算牌）
 
@@ -121,15 +124,30 @@ void commitRound() {
   wins = totalWins();
   losses = totalLosses();
   pushes = totalPushes();
+  roundsDone++;
   eventN = 0;
   replay();
 }
 
+// 現在是第幾局（還沒開始的話就是下一局的號碼）
+int roundNumber() { return roundsDone + 1; }
+
+// 洗牌：清掉整副牌的紀錄（Hi-Lo 重新算），戰績和局數保留
+// 已經結算的局照樣算進戰績；打到一半的局直接作廢
 void resetShoe() {
+  if (phase == PH_RESULT) commitRound();
   for (int i = 0; i < 52; i++) shoeUsed[i] = false;
-  wins = losses = pushes = 0;
   eventN = 0;
   replay();
+}
+
+// 全部重來：洗牌＋戰績、局數歸零（跟重新開機一樣）
+void resetAll() {
+  eventN = 0;
+  replay();
+  resetShoe();
+  wins = losses = pushes = 0;
+  roundsDone = 0;
 }
 
 // ---------- 給 actions 用的動作，回傳 false 表示不能做 ----------
