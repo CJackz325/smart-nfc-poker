@@ -5,8 +5,8 @@
 void serialHand(const char* label, const int* cards, int n, bool hideHole) {
   Serial.print(label);
   for (int i = 0; i < n; i++) {
-    if (hideHole && i == 1) Serial.print("[?] ");
-    else Serial.printf("%s%s ", RANK_TXT[rankOf(cards[i])], SUIT_UTF8[suitOf(cards[i])]);
+    if (hideHole && i == 1) Serial.print("?? ");
+    else Serial.printf("%c%s ", RANK_CHAR[rankOf(cards[i])], SUIT_UTF8[suitOf(cards[i])]);
   }
   if (n == 0) return;
   if (hideHole && n >= 2) Serial.printf("= %d+?", pointOf(cards[0]) == 1 ? 11 : pointOf(cards[0]));
@@ -53,7 +53,7 @@ void onCard(int id) {
   if (!gameAddCard(id)) { warn("FULL", "Too many cards"); return; }
   beepCard();
   iconSpin();
-  Serial.printf("<< 刷到 %s%s\n", RANK_TXT[rankOf(id)], SUIT_UTF8[suitOf(id)]);
+  Serial.printf("<< 刷到 %c%s\n", RANK_CHAR[rankOf(id)], SUIT_UTF8[suitOf(id)]);
   changed();
 }
 

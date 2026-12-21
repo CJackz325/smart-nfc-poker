@@ -1,13 +1,14 @@
 // cards.h：牌面編號、解析、點數計算
 #pragma once
 
-// 牌的編號 0~51：花色 × 13 + 點數索引（0=A, 1~8=2~9, 9=10, 10=J, 11=Q, 12=K）
+// 牌的編號 0~51：花色 × 13 + 點數索引（0=A, 1~8=2~9, 9=T(10), 10=J, 11=Q, 12=K）
 // 特殊值：沒有新牌、看不懂的牌
 const int CARD_NONE = -1;
 const int CARD_UNKNOWN = -2;
 
-const char* RANK_TXT[13] = { "A", "2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K" };
-const char SUIT_LETTER[4] = { 'S', 'H', 'D', 'C' };
+// 點數都用 1 個字元，10 寫成 T
+const char RANK_CHAR[14] = "A23456789TJQK";
+const char SUIT_LETTER[5] = "SHDC";
 const char SUIT_CP437[4] = { 6, 3, 4, 5 };              // OLED 用的 ♠♥♦♣
 const char* SUIT_UTF8[4] = { "♠", "♥", "♦", "♣" };      // 序列埠用
 
@@ -22,26 +23,13 @@ int hiLoOf(int id) {
   return -1;  // 10、J、Q、K、A
 }
 
-// 解析 "KS"、"10h"、"TC" → 牌編號；看不懂回傳 CARD_UNKNOWN
+// 解析 "KS"、"th"、"9D" → 牌編號（固定 2 個字元：點數＋花色）；看不懂回傳 CARD_UNKNOWN
 int parseCard(const char* s) {
-  int len = strlen(s);
-  if (len < 2 || len > 3) return CARD_UNKNOWN;
-  char suitCh = toupper(s[len - 1]);
-  int suit = -1;
-  for (int i = 0; i < 4; i++) if (SUIT_LETTER[i] == suitCh) suit = i;
-  if (suit < 0) return CARD_UNKNOWN;
-  char r[3] = { 0 };
-  for (int i = 0; i < len - 1; i++) r[i] = toupper(s[i]);
-  int rank = -1;
-  if (strcmp(r, "T") == 0 || strcmp(r, "10") == 0) rank = 9;
-  else if (len == 2) {
-    const char* order = "A23456789JQK";
-    const int idx[12] = { 0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 12 };
-    const char* p = strchr(order, r[0]);
-    if (p) rank = idx[p - order];
-  }
-  if (rank < 0) return CARD_UNKNOWN;
-  return suit * 13 + rank;
+  if (strlen(s) != 2) return CARD_UNKNOWN;
+  const char* r = strchr(RANK_CHAR, toupper(s[0]));
+  const char* u = strchr(SUIT_LETTER, toupper(s[1]));
+  if (!r || !u || !*r || !*u) return CARD_UNKNOWN;
+  return (u - SUIT_LETTER) * 13 + (r - RANK_CHAR);
 }
 
 // 手牌點數：A 先算 1，有 A 且加 10 不爆就算 11（軟牌）

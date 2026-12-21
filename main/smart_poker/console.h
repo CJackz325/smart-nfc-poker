@@ -5,7 +5,7 @@
 void printHelp() {
   Serial.println("---- 指令（一行可以打好幾個，用空白隔開）----");
 #if defined(CARD_INPUT_SERIAL)
-  Serial.println("  刷牌：KS 5H 10D TC AC（點數 A 2~9 10/T J Q K，花色 S H D C）");
+  Serial.println("  刷牌：KS 5H TD AC（點數 A 2~9 T J Q K，T=10；花色 S♠ H♥ D♦ C♣）");
   Serial.println("  隨機：r 抽一張、r4 連抽四張（開局）");
 #endif
   Serial.println("  stand 停牌｜undo 復原｜view 切換畫面｜mode 切換模式｜shuffle 洗牌重置｜status 目前狀態｜help");
