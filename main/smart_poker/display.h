@@ -75,6 +75,7 @@ void printCenter(int y, const char* text, int size = 1) {
 
 // 底部按鈕提示：四格對齊實體按鈕（由左到右 YES、NO、STATS、MENU），0 = 不顯示
 const char SYM_OK = 1;             // 打勾（自己畫，CP437 的 √ 像根號）
+const char SYM_CLOSE = 2;          // 叉叉（自己畫，跟打勾一樣大）
 const char SYM_BACK = 27;          // ←
 const char SYM_NEXT = 25;          // ↓
 void oledFooter(char yes, char no, char stats, char menu) {
@@ -87,6 +88,14 @@ void oledFooter(char yes, char no, char stats, char menu) {
       for (int t = 0; t < 2; t++) {
         display.drawLine(x, y + t, x + 2, y + 2 + t, SSD1306_WHITE);
         display.drawLine(x + 2, y + 2 + t, x + 7, y - 3 + t, SSD1306_WHITE);
+      }
+      continue;
+    }
+    if (syms[i] == SYM_CLOSE) {
+      int x = 32 * i + 13, y = 55;     // 6×6 叉叉，橫向疊兩次比較粗
+      for (int t = 0; t < 2; t++) {
+        display.drawLine(x + t, y, x + 5 + t, y + 5, SSD1306_WHITE);
+        display.drawLine(x + t, y + 5, x + 5 + t, y, SSD1306_WHITE);
       }
       continue;
     }
@@ -195,7 +204,7 @@ void drawMenu() {
     display.print(item);
     display.setTextColor(SSD1306_WHITE);
   }
-  oledFooter(SYM_OK, 'x', 0, SYM_NEXT);
+  oledFooter(SYM_OK, SYM_CLOSE, 0, SYM_NEXT);
 }
 
 void drawScreen() {
