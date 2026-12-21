@@ -26,6 +26,7 @@ void warn(const char* title, const char* text) {
   warnText = text;
   warnUntil = millis() + WARN_SHOW_MS;
   beepWarn();
+  ledError();
   dirty = true;
   Serial.printf("!! %s：%s\n", title, text);
 }

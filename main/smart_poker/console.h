@@ -13,6 +13,7 @@ void printHelp() {
 }
 
 void handleToken(char* t) {
+  ledInput();
   for (char* p = t; *p; p++) *p = tolower(*p);
   if (strcmp(t, "stand") == 0 || strcmp(t, "s") == 0) onStand();
   else if (strcmp(t, "undo") == 0 || strcmp(t, "u") == 0) onUndo();
