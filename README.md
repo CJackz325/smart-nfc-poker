@@ -17,6 +17,7 @@ smart-nfc-poker/
 │  ├─ rc522_test/         RC522 讀卡
 │  └─ tcrt5000_test/      紅外線感測（DO34 / AO35）
 └─ main/                  主程式
+   ├─ card_register/      52 張牌登錄（UID ↔ 牌面）＋隨機抽檢；做好牌之後先跑這個
    ├─ smart_poker/        ★ 21 點主程式（多檔模組；刷牌目前用序列埠模擬）
    └─ blackjack_core/     舊的單檔版本（已由 smart_poker 取代，留著參考）
 ```
