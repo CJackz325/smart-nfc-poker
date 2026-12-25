@@ -39,7 +39,9 @@ int bustPercent() {
 }
 
 // 基本策略（只有要牌／停牌，莊家軟 17 停）
+// 差一張過五關時：不爆就直接贏，所以爆牌機率不到 60% 都建議要牌
 const char* advice() {
+  if (fiveCardNear() && bustPercent() < 60) return "HIT";
   bool soft;
   int pv = handValue(pCards, pN, &soft);
   int up = pointOf(dCards[0]);

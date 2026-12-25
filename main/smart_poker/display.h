@@ -32,12 +32,12 @@ void warn(const char* title, const char* text) {
 }
 
 // ---------- 畫面元件 ----------
-// 一手牌：每張 3 格（點數＋花色＋空格），最多放 4 張；超過時前面放 ".." 只留最後 3 張
+// 一手牌：每張 3 格（點數＋花色＋空格），最多放 5 張（過五關）；超過時前面放 ".." 只留最後 3 張
 void oledHand(int y, const char* label, const int* cards, int n, bool hideHole, bool showTotal) {
   display.setCursor(0, y);
   display.print(label);
   int start = 0;
-  if (n > 4) { start = n - 3; display.print(".."); }
+  if (n > 5) { start = n - 3; display.print(".."); }
   for (int i = start; i < n; i++) {
     if (hideHole && i == 1) { display.print("?? "); continue; }
     display.write(RANK_CHAR[rankOf(cards[i])]);
@@ -116,6 +116,9 @@ const unsigned long DOT_MS = 400;
 const char* DOTS[4] = { "", ".", "..", "..." };
 int dealDots() { return (millis() / DOT_MS) % 4; }
 
+// 結算後該洗牌時，最下面一行在「結算原因」和「洗牌提醒」之間輪流
+bool showShuffleLine() { return shuffleDue() && (phase == PH_WAIT || (millis() / REMIND_SWAP_MS) % 2 == 1); }
+
 void drawMain() {
   char head[24];
   snprintf(head, sizeof(head), "M%d %s%s", mode, PHASE_TXT[phase], phase == PH_DEALING ? DOTS[dealDots()] : "");
@@ -132,10 +135,11 @@ void drawMain() {
     oledHand(22, "D: ", dCards, dN, false, true);
     display.setTextSize(2);
     display.setCursor(0, 33);
-    display.print(outcome == OUT_WIN ? "WIN" : outcome == OUT_BJ_WIN ? "BJ WIN" : outcome == OUT_LOSE ? "LOSE" : "PUSH");
+    display.print(outcome == OUT_WIN ? "WIN" : outcome == OUT_BJ_WIN ? "BJ WIN" : outcome == OUT_FIVE_WIN ? "5-CARD WIN" : outcome == OUT_LOSE ? "LOSE" : "PUSH");
     display.setTextSize(1);
     display.setCursor(0, 55);
-    display.print(reason);
+    if (showShuffleLine()) display.printf("Shuffle! %d left", cardsLeft());
+    else display.print(reason);
   } else {
     oledHand(12, "P: ", pCards, pN, false, true);
     oledHand(22, "D: ", dCards, dN, !holeShown, holeShown);
@@ -155,7 +159,9 @@ void drawMain() {
   }
   if (phase != PH_RESULT) {
     display.setCursor(0, 55);
-    display.printf("Cards left: %d", cardsLeft());
+    if (fiveCardNear()) display.print("1 more card = WIN!");
+    else if (showShuffleLine()) display.printf("Shuffle! %d left", cardsLeft());
+    else display.printf("Cards left: %d", cardsLeft());
   }
 }
 
@@ -245,6 +251,11 @@ void displayUpdate() {
   static int lastDots = -1;
   if (phase == PH_DEALING && !statsView && !menuOpen && !warnTitle && dealDots() != lastDots) {
     lastDots = dealDots();
+    dirty = true;
+  }
+  static bool lastShuffleLine = false;
+  if (showShuffleLine() != lastShuffleLine) {
+    lastShuffleLine = !lastShuffleLine;
     dirty = true;
   }
   static unsigned long lastDraw = 0;
