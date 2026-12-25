@@ -32,7 +32,7 @@ void warn(const char* title, const char* text) {
 }
 
 // ---------- 畫面元件 ----------
-// 一手牌：每張 3 格（點數＋花色＋空格），最多放 5 張（過五關）；超過時前面放 ".." 只留最後 3 張
+// 一手牌：每張 3 格（點數＋花色＋空格），最多放 5 張；超過時前面放 ".." 只留最後 3 張
 void oledHand(int y, const char* label, const int* cards, int n, bool hideHole, bool showTotal) {
   display.setCursor(0, y);
   display.print(label);
@@ -135,7 +135,7 @@ void drawMain() {
     oledHand(22, "D: ", dCards, dN, false, true);
     display.setTextSize(2);
     display.setCursor(0, 33);
-    display.print(outcome == OUT_WIN ? "WIN" : outcome == OUT_BJ_WIN ? "BJ WIN" : outcome == OUT_FIVE_WIN ? "5-CARD WIN" : outcome == OUT_LOSE ? "LOSE" : "PUSH");
+    display.print(outcome == OUT_WIN ? "WIN" : outcome == OUT_BJ_WIN ? "BJ WIN" : outcome == OUT_LOSE ? "LOSE" : "PUSH");
     display.setTextSize(1);
     display.setCursor(0, 55);
     if (showShuffleLine()) display.printf("Shuffle! %d left", cardsLeft());
@@ -159,8 +159,7 @@ void drawMain() {
   }
   if (phase != PH_RESULT) {
     display.setCursor(0, 55);
-    if (fiveCardNear()) display.print("1 more card = WIN!");
-    else if (showShuffleLine()) display.printf("Shuffle! %d left", cardsLeft());
+    if (showShuffleLine()) display.printf("Shuffle! %d left", cardsLeft());
     else display.printf("Cards left: %d", cardsLeft());
   }
 }

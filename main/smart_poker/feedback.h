@@ -35,14 +35,13 @@ void updateBuzzer() {
 void beepCard() { beep(1, 40); }          // 刷到牌：短嗶
 void beepWarn() { beep(1, 300); }         // 警告：長嗶
 void beepShuffle() { beep(3, 80, 80); }   // 洗牌重置：嗶 3 聲
-void beepFiveNear() { beep(2, 40, 60); }    // 差一張過五關：短嗶 2 聲
 void beepShuffleDue() { beep(2, 250, 150); }  // 該洗牌了：長嗶 2 聲
 void beepClick() { beep(1, 15); }         // 選單移動：很短的一聲
 
 // ---------- LED 燈號：恆亮＝現在的狀態，閃爍＝剛發生的事 ----------
 // 狀態（恆亮）：黃＝等待刷卡；紅＝不能刷卡（選單打開、牌盒空了）
 // 事件（閃爍）：綠閃一下＝刷卡成功；紅快閃＝錯誤（跟 OLED 警告一起）
-// 結算（閃到下一個輸入）：贏＝綠閃（Blackjack、過五關閃更快）；輸＝紅閃；平手＝黃閃
+// 結算（閃到下一個輸入）：贏＝綠閃（Blackjack 閃更快）；輸＝紅閃；平手＝黃閃
 extern bool menuOpen;            // 在 display.h
 
 enum LedColor { LC_NONE, LC_RED, LC_YELLOW, LC_GREEN };
@@ -83,7 +82,7 @@ void updateLeds() {
   else if ((long)(okUntil - now) > 0) c = LC_GREEN;
   else if (phase == PH_RESULT && !resultSeen) {
     LedColor rc = isWin() ? LC_GREEN : isLose() ? LC_RED : LC_YELLOW;
-    unsigned long period = (outcome == OUT_BJ_WIN || outcome == OUT_FIVE_WIN) ? FAST_BLINK_MS : BLINK_MS;
+    unsigned long period = (outcome == OUT_BJ_WIN) ? FAST_BLINK_MS : BLINK_MS;
     c = blinkOn(period) ? rc : LC_NONE;
   }
   else if (menuOpen || cardsLeft() == 0) c = LC_RED;

@@ -17,7 +17,6 @@ const char* outcomeText() {
   switch (outcome) {
     case OUT_WIN: return "PLAYER WINS";
     case OUT_BJ_WIN: return "BLACKJACK!";
-    case OUT_FIVE_WIN: return "FIVE-CARD WIN（過五關）";
     case OUT_LOSE: return "DEALER WINS";
     case OUT_PUSH: return "PUSH";
     default: return "";
@@ -40,19 +39,14 @@ void printState() {
     Serial.printf("  >>> %s（%s）  戰績 W%d L%d P%d\n", outcomeText(), reason, totalWins(), totalLosses(), totalPushes());
 }
 
-// 剛進入「差一張過五關」或「結算後該洗牌」時提醒一次（聲音＋序列埠；OLED 畫在 display.h）
+// 剛結算完該洗牌時提醒一次（聲音＋序列埠；OLED 畫在 display.h）
 void remind() {
-  static bool wasFive = false, wasShuffle = false;
-  bool five = fiveCardNear(), shuffle = shuffleDue();
-  if (five && !wasFive) {
-    beepFiveNear();
-    Serial.println("  ** 再一張沒爆就過五關！");
-  }
+  static bool wasShuffle = false;
+  bool shuffle = shuffleDue();
   if (shuffle && !wasShuffle) {
     beepShuffleDue();
     Serial.printf("  ** 只剩 %d 張，請洗牌（MENU → Shuffle deck）\n", cardsLeft());
   }
-  wasFive = five;
   wasShuffle = shuffle;
 }
 

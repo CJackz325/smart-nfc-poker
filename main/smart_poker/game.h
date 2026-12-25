@@ -2,11 +2,10 @@
 //
 // 規則：單副牌、一位玩家對莊家；發牌順序 玩家→莊家明牌→玩家→莊家暗牌；
 //       莊家 17 點以上（含軟 17）停牌；Blackjack 在前兩張就判定；不做分牌、加倍、保險。
-//       過五關：玩家拿到 5 張還沒爆就直接贏，不用跟莊家比（莊家沒有過五關）。
 #pragma once
 
 enum Phase { PH_WAIT, PH_DEALING, PH_PLAYER, PH_DEALER, PH_RESULT };
-enum Outcome { OUT_NO_RESULT, OUT_WIN, OUT_BJ_WIN, OUT_FIVE_WIN, OUT_LOSE, OUT_PUSH };
+enum Outcome { OUT_NO_RESULT, OUT_WIN, OUT_BJ_WIN, OUT_LOSE, OUT_PUSH };
 
 const char* PHASE_TXT[5] = { "READY", "DEALING", "PLAYER TURN", "DEALER TURN", "RESULT" };
 
@@ -76,7 +75,6 @@ void applyCard(int id) {
     if (pN < MAX_HAND) pCards[pN++] = id;
     int pv = handValue(pCards, pN, nullptr);
     if (pv > 21) settle(OUT_LOSE, "Player BUST");
-    else if (pN >= FIVE_CARD) settle(OUT_FIVE_WIN, "5 cards, no bust");  // 過五關
     else if (pv == 21) doStand();  // 剛好 21 自動停牌
   } else if (phase == PH_DEALER) {
     if (dN < MAX_HAND) dCards[dN++] = id;
@@ -111,7 +109,7 @@ int cardsLeft() {
   return n;
 }
 
-bool isWin() { return phase == PH_RESULT && (outcome == OUT_WIN || outcome == OUT_BJ_WIN || outcome == OUT_FIVE_WIN); }
+bool isWin() { return phase == PH_RESULT && (outcome == OUT_WIN || outcome == OUT_BJ_WIN); }
 bool isLose() { return phase == PH_RESULT && outcome == OUT_LOSE; }
 bool isPush() { return phase == PH_RESULT && outcome == OUT_PUSH; }
 
@@ -178,5 +176,4 @@ bool gameUndo() {
 bool betweenRounds() { return phase == PH_WAIT || phase == PH_RESULT; }
 
 // ---------- 提醒 ----------
-bool fiveCardNear() { return phase == PH_PLAYER && pN == FIVE_CARD - 1; }     // 再一張沒爆就過五關
 bool shuffleDue() { return betweenRounds() && cardsLeft() <= SHUFFLE_AT; }    // 該洗牌了（打到一半不提醒）
