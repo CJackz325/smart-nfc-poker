@@ -1,11 +1,14 @@
 // console.h：序列埠指令（115200，結尾選「Newline」或「Both NL & CR」）
-// 牌面／隨機交給刷牌輸入模組（card_input_*.h）看，其餘是指令
+// 牌面／隨機交給刷牌輸入模組（card_input.h）看，其餘是指令
 #pragma once
 
 void printHelp() {
   Serial.println("---- 指令（一行可以打好幾個，用空白隔開）----");
+#if defined(CARD_INPUT_RFID)
+  Serial.println("  實體牌：放上 RC522，嗶一聲後拿開，再刷下一張");
+#endif
 #if defined(CARD_INPUT_SERIAL)
-  Serial.println("  刷牌：KS 5H TD AC（點數 A 2~9 T J Q K，T=10；花色 S♠ H♥ D♦ C♣）");
+  Serial.println("  打字：KS 5H TD AC（點數 A 2~9 T J Q K，T=10；花色 S♠ H♥ D♦ C♣）");
   Serial.println("  隨機：r 抽一張、r4 連抽四張（開局）");
 #endif
   Serial.println("  按鈕：yes 確認/停牌｜no 取消/復原｜stats 切換畫面｜menu 選單");

@@ -1,18 +1,11 @@
-// card_input_serial.h：用序列埠模擬刷牌（取代 RC522＋TCRT5000）
+// card_input_serial.h：在序列埠打字代替刷牌（備用、測試；可以跟實體牌同時用）
 //
 // 指定牌：KS 5H TD AC（點數 A 2~9 T J Q K，T=10；花色 S♠ H♥ D♦ C♣；大小寫都可以）
 // 隨機牌：r 抽 1 張；r4 連抽 4 張（剛好是開局的 4 張）。只會抽到還在牌盒裡的牌
 // 一行可以混著打，用空白隔開，例如：KS r 5H r
 // 打好幾張時，每張間隔 CARD_GAP_MS 才送出，像真的一張一張發牌
-// config.h 有 RC522_TAP_RANDOM 時：RC522 刷到任何一張卡＝打一次 r（拿開再刷才會算下一次）
 #pragma once
 #include <esp_random.h>  // esp_random()：ESP32 硬體亂數
-#if defined(RC522_TAP_RANDOM)
-#include <SPI.h>
-#include <MFRC522.h>
-MFRC522 rfid(RC522_SS, RC522_RST);
-bool rfidOk = false;
-#endif
 
 const int QUEUE_MAX = 52;
 const int Q_RANDOM = -100;               // 佇列裡代表「到時候再隨機抽」
@@ -37,37 +30,7 @@ int pickRandomCard() {
   return pool[esp_random() % n];
 }
 
-void cardInputBegin() {
-  qHead = qCount = 0;
-#if defined(RC522_TAP_RANDOM)
-  SPI.begin(RC522_SCK, RC522_MISO, RC522_MOSI, RC522_SS);
-  rfid.PCD_Init();
-  delay(50);
-  byte v = rfid.PCD_ReadRegister(MFRC522::VersionReg);  // 正常 0x91/0x92（相容晶片 0x88、0xB2）
-  rfidOk = !(v == 0x00 || v == 0xFF);
-  if (rfidOk) Serial.printf("RC522 OK（0x%02X）：刷任何一張卡＝隨機抽一張\n", v);
-  else Serial.println("!! 找不到 RC522，只能用序列埠輸入");
-#endif
-}
-
-#if defined(RC522_TAP_RANDOM)
-// 每 50ms 看一次有沒有卡；刷到就排一張隨機牌
-void pollRfidTap() {
-  static unsigned long lastCheck = 0;
-  if (!rfidOk || millis() - lastCheck < 50) return;
-  lastCheck = millis();
-  if (!rfid.PICC_IsNewCardPresent() || !rfid.PICC_ReadCardSerial()) return;
-  Serial.println("<< RC522 刷卡 → 隨機");
-  queuePush(Q_RANDOM);
-  rfid.PICC_HaltA();        // 讓這張卡休眠，拿開再放回來才會再讀一次
-  rfid.PCD_StopCrypto1();
-}
-#endif
-
-int cardInputPoll() {
-#if defined(RC522_TAP_RANDOM)
-  pollRfidTap();
-#endif
+int serialInputPoll() {
   if (qCount == 0) return CARD_NONE;
   if (millis() - lastCardAt < CARD_GAP_MS) return CARD_NONE;
   int v = cardQueue[qHead];
@@ -84,7 +47,7 @@ int cardInputPoll() {
   return v;
 }
 
-bool cardInputToken(const char* t) {
+bool serialInputToken(const char* t) {
   // 隨機：r、rand、random、r4
   if (strcmp(t, "rand") == 0 || strcmp(t, "random") == 0) t = "r";
   if (t[0] == 'r') {

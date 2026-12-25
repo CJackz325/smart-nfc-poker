@@ -9,27 +9,32 @@
 ```
 main/smart_poker/
 ├─ smart_poker.ino        setup() / loop()＋按鈕功能對應，只負責把模組串起來
-├─ config.h               所有腳位、常數；刷牌輸入方式在這裡二選一
+├─ config.h               所有腳位、常數；刷牌輸入方式在這裡開關
 ├─ cards.h                牌面編號、解析、點數
 ├─ game.h                 一局流程、莊家規則、結算、復原
 ├─ counting.h             Hi-Lo、爆牌機率、建議（模式二）
 ├─ feedback.h             LED 燈號、蜂鳴器
 ├─ display.h              OLED 畫面
-├─ card_input.h           刷牌輸入模組的介面（只認三個函式）
-├─ card_input_serial.h    ← 現在用：序列埠模擬刷牌
-├─ (card_input_rfid.h)    ← 之後寫：RC522＋TCRT5000 實體刷牌
+├─ card_input.h           刷牌輸入：把下面兩種合在一起，可以同時用
+├─ card_input_rfid.h      主要：RC522 刷實體 NFC 牌
+├─ card_input_serial.h    備用：序列埠打牌面或隨機
+├─ card_store.h           UID 對照表的讀取、查詢（從 card_register 複製）
+├─ card_table.h           52 張牌的 UID 備份（從 card_register 複製）
 ├─ buttons.h              按鈕防彈跳、短按／長按（1200ms）
 ├─ actions.h              動作：刷牌、停牌、復原、切換、洗牌
 ├─ menu.h                 選單、YES／NO
 └─ console.h              序列埠指令
 ```
 
-## 換成實體刷牌
+## 刷牌方式
 
-1. 寫 `card_input_rfid.h`，提供跟序列埠版一樣的三個函式（說明在 `card_input.h`）。
-2. `config.h` 把 `#define CARD_INPUT_SERIAL` 註解掉，打開 `#define CARD_INPUT_RFID`。
+實體 NFC 牌和序列埠打字**同時都能用**，可以混著刷。`config.h` 的 `CARD_INPUT_RFID`、`CARD_INPUT_SERIAL` 可以各自註解掉。
 
-其他檔案都不用改。
+- 一張一張刷：放上 RC522 → 嗶 → 拿開 → 下一張。前一張沒拿開不會讀下一張；拿開後 1.5 秒內又讀到同一張不算。
+- 發牌順序：玩家 → 莊家明牌 → 玩家 → 莊家暗牌，之後補牌也是刷一張算一張。
+- 同一張重複刷會警告 `DUPLICATE`，要洗牌（選單 Shuffle deck）後才能再用；沒登錄過的卡警告 `UNKNOWN`，序列埠會印出它的 UID。
+- UID 對照表優先用板子裡（NVS）登錄的；沒有滿 52 張就用 `card_table.h` 的備份，所以換板子不用重新登錄。用 `card_register` 改過牌的話，記得把 `export` 的結果更新到兩個資料夾的 `card_table.h`。
+- 找不到 RC522 時會自動重試，這段時間序列埠照常能用。
 
 ## 按鈕（麵包板由左到右）
 
@@ -73,8 +78,6 @@ OLED 底部的按鈕提示也是四格，跟實體按鈕對齊：√ 確認、x 
 | `help` | 說明 |
 
 好幾張牌一起打時，每張間隔 0.35 秒才送出，像真的一張一張發。
-
-**RC522 刷卡＝隨機**：序列埠模式下，`config.h` 有 `#define RC522_TAP_RANDOM` 時，RC522 刷到任何一張卡就等於打一次 `r`（卡要拿開再刷才算下一次）。沒接 RC522 也能跑，序列埠會顯示「找不到 RC522」，其他照常。需要 MFRC522 函式庫。
 
 ## LED 燈號
 
@@ -122,4 +125,4 @@ OLED SDA21／SCL22；LED 紅13 黃14 綠33（亮度 PWM R255 Y255 G130，在 `co
 
 序列埠指令（115200，Newline）：`list` 印對照表；`export` 印出可直接複製存檔的對照表（C++ 格式，52 張登錄完、抽檢完也會自動印一次）；`fix KS` 更正剛剛刷的那張（跟原本的 ♠K 互換，沒登錄過的新貼片則取代 ♠K）；`register`／`check` 切換模式。
 
-之後 `card_input_rfid.h` 用同一份 `card_store.h` 讀對照表，牌的編號跟 `cards.h` 一樣。
+`smart_poker` 的 `card_input_rfid.h` 用同一份 `card_store.h` 讀對照表，牌的編號跟 `cards.h` 一樣。
