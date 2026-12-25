@@ -31,5 +31,9 @@ const int BUZZER = 16;
 const int RC522_SS = 5, RC522_SCK = 18, RC522_MOSI = 23, RC522_MISO = 19, RC522_RST = 4;
 const int IR_DO = 34, IR_AO = 35;
 
+// ================= 洗牌提醒 =================
+const int SHUFFLE_AT = 15;                // 一局結束時剩幾張以下就提醒洗牌
+const unsigned long REMIND_SWAP_MS = 1500; // 結算畫面最下面「原因 ↔ 洗牌提醒」多久換一次
+
 // ================= 其他 =================
 const unsigned long WARN_SHOW_MS = 1500;  // 警告畫面顯示多久

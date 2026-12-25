@@ -35,6 +35,7 @@ void updateBuzzer() {
 void beepCard() { beep(1, 40); }          // 刷到牌：短嗶
 void beepWarn() { beep(1, 300); }         // 警告：長嗶
 void beepShuffle() { beep(3, 80, 80); }   // 洗牌重置：嗶 3 聲
+void beepShuffleDue() { beep(2, 250, 150); }  // 該洗牌了：長嗶 2 聲
 void beepClick() { beep(1, 15); }         // 選單移動：很短的一聲
 
 // ---------- LED 燈號：恆亮＝現在的狀態，閃爍＝剛發生的事 ----------

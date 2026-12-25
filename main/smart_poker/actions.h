@@ -39,10 +39,22 @@ void printState() {
     Serial.printf("  >>> %s（%s）  戰績 W%d L%d P%d\n", outcomeText(), reason, totalWins(), totalLosses(), totalPushes());
 }
 
+// 剛結算完該洗牌時提醒一次（聲音＋序列埠；OLED 畫在 display.h）
+void remind() {
+  static bool wasShuffle = false;
+  bool shuffle = shuffleDue();
+  if (shuffle && !wasShuffle) {
+    beepShuffleDue();
+    Serial.printf("  ** 只剩 %d 張，請洗牌（MENU → Shuffle deck）\n", cardsLeft());
+  }
+  wasShuffle = shuffle;
+}
+
 void changed() {
   dirty = true;
   ledStateChanged();
   printState();
+  remind();
 }
 
 // ---------- 動作 ----------

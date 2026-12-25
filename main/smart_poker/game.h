@@ -174,3 +174,6 @@ bool gameUndo() {
 }
 
 bool betweenRounds() { return phase == PH_WAIT || phase == PH_RESULT; }
+
+// ---------- 提醒 ----------
+bool shuffleDue() { return betweenRounds() && cardsLeft() <= SHUFFLE_AT; }    // 該洗牌了（打到一半不提醒）
