@@ -120,6 +120,6 @@ OLED SDA21／SCL22；LED 紅13 黃14 綠33（亮度 PWM R255 Y255 G130，在 `co
 | `ALL DONE` | 52 張都滿了還在刷 |
 | `SAVE FAIL` | 沒存進快閃記憶體 |
 
-序列埠指令（115200，Newline）：`list` 印對照表；`fix KS` 更正剛剛刷的那張（跟原本的 ♠K 互換，沒登錄過的新貼片則取代 ♠K）；`register`／`check` 切換模式。
+序列埠指令（115200，Newline）：`list` 印對照表；`export` 印出可直接複製存檔的對照表（C++ 格式，52 張登錄完、抽檢完也會自動印一次）；`fix KS` 更正剛剛刷的那張（跟原本的 ♠K 互換，沒登錄過的新貼片則取代 ♠K）；`register`／`check` 切換模式。
 
 之後 `card_input_rfid.h` 用同一份 `card_store.h` 讀對照表，牌的編號跟 `cards.h` 一樣。

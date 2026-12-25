@@ -14,6 +14,7 @@
 //
 // 序列埠（115200，結尾選 Newline）
 //   list      印出整張對照表
+//   export    印出可以直接複製存檔的對照表（C++ 格式）；52 張登錄完、抽檢完都會自動印一次
 //   fix KS    更正：剛剛刷的那張其實是 ♠K（跟原本的 ♠K 互換；沒登錄過的貼片則直接取代）
 //   check / register  切換模式
 //   help      說明
@@ -261,6 +262,27 @@ void draw() {
   display.display();
 }
 
+// ================= 匯出 =================
+// 印成 C++ 陣列，整段複製就能存成 card_table.h；順序＝牌的編號 0~51
+void printExport() {
+  int n = registeredCount();
+  if (n < DECK) Serial.printf("!! 還沒登錄完（%d/%d），沒登錄的牌會是 {0, {0}}\n", n, DECK);
+  Serial.println("\n//======== 從這行開始複製 ========");
+  Serial.println("// 52 張牌的 UID 對照表（card_register 匯出）");
+  Serial.println("#pragma once");
+  Serial.println("#include \"card_store.h\"");
+  Serial.println("const CardUid CARD_TABLE[DECK] = {");
+  for (int i = 0; i < DECK; i++) {
+    const CardUid& u = cardTable[i];
+    Serial.printf("  {%d, {", u.size);
+    if (u.size == 0) Serial.print("0");
+    for (int k = 0; k < u.size; k++) Serial.printf(k ? ", 0x%02X" : "0x%02X", u.bytes[k]);
+    Serial.printf("}},  // %2d %c%c\n", i, RANK_CHAR[i % 13], SUIT_LETTER[i / 13]);
+  }
+  Serial.println("};");
+  Serial.println("//======== 複製到這行為止 ========\n");
+}
+
 // ================= 動作 =================
 void setMode(Mode m) {
   mode = m;
@@ -288,7 +310,10 @@ void registerCard(int found) {
   Serial.printf("%s = %s（剩 %d 張）\n", cardName(next).c_str(), uidText(lastUid).c_str(), left);
   good(left == 0 ? 3 : 1);
   save();
-  if (left == 0) Serial.println("52 張全部登錄完成！按 YES 或輸入 check 開始抽檢");
+  if (left == 0) {
+    printExport();
+    Serial.println("52 張全部登錄完成！上面整段可以複製存檔。按 YES 或輸入 check 開始抽檢");
+  }
 }
 
 void checkCard(int found) {
@@ -303,7 +328,12 @@ void checkCard(int found) {
   checked[found] = true;
   int left = registeredCount() - checkedCount();
   Serial.printf("這張是 %s（還有 %d 張沒驗）%s\n", cardName(found).c_str(), left, shownAgain ? "（驗過了）" : "");
-  good(left == 0 && !shownAgain ? 3 : 1);
+  bool allChecked = left == 0 && !shownAgain;
+  good(allChecked ? 3 : 1);
+  if (allChecked && registeredCount() == DECK) {
+    printExport();
+    Serial.println("52 張全部驗完！請以這一份為準（抽檢時用 fix 改過的也包含在內）");
+  }
 }
 
 void onCard() {
@@ -435,7 +465,7 @@ void updateButtons() {
 
 // ================= 序列埠 =================
 void printHelp() {
-  Serial.println("指令：list 對照表｜fix KS 更正剛剛刷的牌｜register 登錄｜check 抽檢｜help 說明");
+  Serial.println("指令：list 對照表｜export 印出可複製存檔的對照表｜fix KS 更正剛剛刷的牌｜register 登錄｜check 抽檢｜help 說明");
 }
 
 void printList() {
@@ -449,6 +479,7 @@ void runCommand(String s) {
   s.toLowerCase();
   if (s.length() == 0) return;
   if (s == "list") printList();
+  else if (s == "export") printExport();
   else if (s == "check") setMode(M_CHECK);
   else if (s == "register") setMode(M_REGISTER);
   else if (s.startsWith("fix ")) {
