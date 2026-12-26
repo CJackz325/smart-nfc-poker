@@ -6,6 +6,7 @@
 //   只碰到讀卡機（例如從右邊伸進來）：天線是關的，不會有任何反應
 //   限制：牌從右邊一路拉過紅外線，還是會被讀到（主程式會用「這張牌發過了」擋掉）
 //   漏讀：紅外線看到東西，讀卡機卻沒讀到 → MISS（牌太快、太高，或只是手指經過）
+//   紅外線一直被擋著：2 秒沒讀到牌就關掉天線，要放開再碰一次才會重開
 //
 // 接線（跟主程式一樣）：
 //   TCRT5000 VCC→3V3、GND→GND、AO→GPIO35（DO 不用）
@@ -38,6 +39,7 @@ int irOn = 4000;                          // 到這個值就算有牌
 const int IR_HYST = 500;                  // 掉到（門檻 - 500）以下才算牌離開，避免在門檻附近跳動
 const unsigned long IR_CLEAR_MS = 20;     // 而且要持續這麼久
 const unsigned long READ_WINDOW_MS = 500; // 牌離開紅外線後，最多再等讀卡機多久
+const unsigned long ARM_MAX_MS = 2000;    // 紅外線一直被擋著（例如手指），最多開天線這麼久
 const unsigned long IR_MIN_MS = 30;       // 紅外線亮不到這麼久就當雜訊，不算漏讀
 const unsigned long GONE_MS = 120;        // 讀卡機多久沒回應才算牌拿開
 
@@ -45,7 +47,7 @@ const unsigned long GONE_MS = 120;        // 讀卡機多久沒回應才算牌�
 enum State {
   ST_IDLE,      // 等牌，讀卡機天線關
   ST_ARMED,     // 紅外線看到牌，天線開，等讀卡機讀到
-  ST_LEAVING    // 已經算進去，等牌離開（天線還開著，才知道牌走了沒）
+  ST_LEAVING    // 已經算進去，等牌離開讀卡機（天線還開著，才知道牌走了沒）
 };
 enum Result { RES_NONE, RES_OK, RES_MISS };
 
@@ -88,18 +90,21 @@ void publishView() {
 }
 
 void drawView(const View& v) {
+  bool nfc = v.state != ST_IDLE;
   display.clearDisplay();
-  display.setTextSize(1);
-  display.setCursor(0, 0);
-  display.printf("OK:%d  MISS:%d", v.ok, v.miss);
 
-  // 右上角：讀卡機天線現在開還是關
-  display.setCursor(86, 0);
-  display.print(v.state == ST_IDLE ? "NFC off" : "NFC ON");
+  // 最上面整條：讀卡機天線的開關。開＝整條全亮黑字，關＝只有外框
+  if (nfc) display.fillRect(0, 0, 128, 17, SSD1306_WHITE);
+  else display.drawRect(0, 0, 128, 17, SSD1306_WHITE);
+  display.setTextColor(nfc ? SSD1306_BLACK : SSD1306_WHITE);
+  display.setTextSize(2);
+  display.setCursor(nfc ? 28 : 22, 2);
+  display.print(nfc ? "NFC ON" : "NFC OFF");
+  display.setTextColor(SSD1306_WHITE);
 
   // 中間大字：上一次的結果；紅外線剛看到牌時顯示 IR...
   display.setTextSize(3);
-  display.setCursor(0, 16);
+  display.setCursor(0, 21);
   if (v.state == ST_ARMED) display.print("IR...");
   else if (v.result == RES_OK) {
     display.print("OK ");
@@ -112,13 +117,15 @@ void drawView(const View& v) {
   else if (v.result == RES_MISS) display.print("MISS");
   else display.print("READY");
 
-  // 下面：紅外線數值、最近最高值、長條圖（直線＝門檻）
+  // 下面：次數、紅外線最近最高值、長條圖（直線＝門檻）
   display.setTextSize(1);
-  display.setCursor(0, 44);
-  display.printf("IR %4d  max %4d", v.ir, v.peak);
-  display.drawRect(0, 55, 128, 9, SSD1306_WHITE);
-  display.fillRect(0, 57, v.ir * 128L / 4096, 5, SSD1306_WHITE);
-  display.drawFastVLine(v.threshold * 128L / 4096, 53, 11, SSD1306_WHITE);
+  display.setCursor(0, 46);
+  display.printf("OK:%d MISS:%d", v.ok, v.miss);
+  display.setCursor(86, 46);
+  display.printf("IR %4d", v.peak);
+  display.drawRect(0, 56, 128, 8, SSD1306_WHITE);
+  display.fillRect(0, 58, v.ir * 128L / 4096, 4, SSD1306_WHITE);
+  display.drawFastVLine(v.threshold * 128L / 4096, 55, 9, SSD1306_WHITE);
   display.display();
 }
 
@@ -129,7 +136,7 @@ void oledTask(void*) {
     v = view;
     portEXIT_CRITICAL(&viewMux);
     drawView(v);
-    vTaskDelay(pdMS_TO_TICKS(50));
+    vTaskDelay(pdMS_TO_TICKS(20));
   }
 }
 
@@ -256,7 +263,8 @@ void acceptCard() {
   Serial.printf("  紅外線碰到後 %lu ms 讀到，紅外線最高 %d\n", millis() - irOnAt, irPeak);
 }
 
-void endWithoutRead() {
+// 等不到牌：關掉天線。blockedMs = 紅外線被擋了多久
+void endWithoutRead(unsigned long blockedMs) {
   if (armedWhileBusy) {
     state = ST_LEAVING;       // 上一張可能還在讀卡機上，先等它離開
     seenAt = millis();
@@ -264,11 +272,11 @@ void endWithoutRead() {
     return;
   }
   goIdle();
-  if (irOffAt - irOnAt < IR_MIN_MS) return;   // 太短，當雜訊
+  if (blockedMs < IR_MIN_MS) return;   // 太短，當雜訊
   missCount++;
   lastResult = RES_MISS;
   beep(2, 80);
-  Serial.printf("[漏讀 %d] 紅外線看到東西 %lu ms，但讀卡機沒讀到\n", missCount, irOffAt - irOnAt);
+  Serial.printf("[漏讀 %d] 紅外線看到東西 %lu ms，但讀卡機沒讀到\n", missCount, blockedMs);
 }
 
 void updateState(bool irRising) {
@@ -280,12 +288,13 @@ void updateState(bool irRising) {
 
     case ST_ARMED:
       if (newCardOnReader() && readCard()) acceptCard();
-      else if (!irBlocked && now - irOffAt > READ_WINDOW_MS) endWithoutRead();
+      else if (!irBlocked && now - irOffAt > READ_WINDOW_MS) endWithoutRead(irOffAt - irOnAt);
+      else if (irBlocked && now - irOnAt > ARM_MAX_MS) endWithoutRead(now - irOnAt);
       break;
 
     case ST_LEAVING:
       if (irRising) arm(true);                       // 上一張還沒走遠，下一張就來了
-      else if (!readerBusy() && !irBlocked) goIdle();
+      else if (!readerBusy()) goIdle();              // 紅外線還被擋著也關，放開再碰才會重開
       break;
   }
 }
