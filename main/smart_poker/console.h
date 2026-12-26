@@ -5,7 +5,8 @@
 void printHelp() {
   Serial.println("---- 指令（一行可以打好幾個，用空白隔開）----");
 #if defined(CARD_INPUT_RFID)
-  Serial.println("  實體牌：放上 RC522，嗶一聲後拿開，再刷下一張");
+  Serial.println("  實體牌：從發牌盒一張一張發，先過紅外線再到讀卡機，嗶一聲就是讀到了");
+  Serial.println("  紅外線：ir 看現在的數值、ir3800 把門檻改成 3800");
 #endif
 #if defined(CARD_INPUT_SERIAL)
   Serial.println("  打字：KS 5H TD AC（點數 A 2~9 T J Q K，T=10；花色 S♠ H♥ D♦ C♣）");

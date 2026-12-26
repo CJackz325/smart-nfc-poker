@@ -6,7 +6,6 @@
 //   只碰到讀卡機（例如從右邊伸進來）：天線是關的，不會有任何反應
 //   限制：牌從右邊一路拉過紅外線，還是會被讀到（主程式會用「這張牌發過了」擋掉）
 //   漏讀：紅外線看到東西，讀卡機卻沒讀到 → MISS（牌太快、太高，或只是手指經過）
-//   紅外線一直被擋著：2 秒沒讀到牌就關掉天線，要放開再碰一次才會重開
 //
 // 接線（跟主程式一樣）：
 //   TCRT5000 VCC→3V3、GND→GND、AO→GPIO35（DO 不用）
@@ -39,7 +38,6 @@ int irOn = 4000;                          // 到這個值就算有牌
 const int IR_HYST = 500;                  // 掉到（門檻 - 500）以下才算牌離開，避免在門檻附近跳動
 const unsigned long IR_CLEAR_MS = 20;     // 而且要持續這麼久
 const unsigned long READ_WINDOW_MS = 500; // 牌離開紅外線後，最多再等讀卡機多久
-const unsigned long ARM_MAX_MS = 2000;    // 紅外線一直被擋著（例如手指），最多開天線這麼久
 const unsigned long IR_MIN_MS = 30;       // 紅外線亮不到這麼久就當雜訊，不算漏讀
 const unsigned long GONE_MS = 120;        // 讀卡機多久沒回應才算牌拿開
 
@@ -289,7 +287,6 @@ void updateState(bool irRising) {
     case ST_ARMED:
       if (newCardOnReader() && readCard()) acceptCard();
       else if (!irBlocked && now - irOffAt > READ_WINDOW_MS) endWithoutRead(irOffAt - irOnAt);
-      else if (irBlocked && now - irOnAt > ARM_MAX_MS) endWithoutRead(now - irOnAt);
       break;
 
     case ST_LEAVING:

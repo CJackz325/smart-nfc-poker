@@ -16,7 +16,7 @@ main/smart_poker/
 ├─ feedback.h             LED 燈號、蜂鳴器
 ├─ display.h              OLED 畫面
 ├─ card_input.h           刷牌輸入：把下面兩種合在一起，可以同時用
-├─ card_input_rfid.h      主要：RC522 刷實體 NFC 牌
+├─ card_detect.h          主要：卡牌偵測模組，紅外線碰到牌才打開 RC522 讀 NFC
 ├─ card_input_serial.h    備用：序列埠打牌面或隨機
 ├─ card_store.h           UID 對照表的讀取、查詢（從 card_register 複製）
 ├─ card_table.h           52 張牌的 UID 備份（從 card_register 複製）
@@ -30,7 +30,10 @@ main/smart_poker/
 
 實體 NFC 牌和序列埠打字**同時都能用**，可以混著刷。`config.h` 的 `CARD_INPUT_RFID`、`CARD_INPUT_SERIAL` 可以各自註解掉。
 
-- 一張一張刷：放上 RC522 → 嗶 → 拿開 → 下一張。前一張沒拿開不會讀下一張；拿開後 1.5 秒內又讀到同一張不算。
+- 牌從發牌盒出來，先過紅外線再到 RC522。NFC 天線平常關著，紅外線碰到牌才打開，讀到（嗶）、牌離開後再關。
+- 紅外線碰一次最多算一張，兩張牌之間要有空隙。離開後 1.5 秒內又讀到同一張不算。
+- 紅外線有碰到、放開後 0.5 秒還沒讀到牌，會警告 `NO READ`，把那張牌重新刷一次。
+- 只把牌放在 RC522 上不會讀，一定要先碰紅外線。紅外線門檻在 `config.h` 的 `IR_ON`（預設 4000，沒有牌時約 2200）。
 - 發牌順序：玩家 → 莊家明牌 → 玩家 → 莊家暗牌，之後補牌也是刷一張算一張。
 - 同一張重複刷會警告 `DUPLICATE`，要洗牌（選單 Shuffle deck）後才能再用；沒登錄過的卡警告 `UNKNOWN`，序列埠會印出它的 UID。
 - UID 對照表優先用板子裡（NVS）登錄的；沒有滿 52 張就用 `card_table.h` 的備份，所以換板子不用重新登錄。用 `card_register` 改過牌的話，記得把 `export` 的結果更新到兩個資料夾的 `card_table.h`。
@@ -78,6 +81,7 @@ OLED 底部的按鈕提示也是四格，跟實體按鈕對齊：√ 確認、x 
 | `r4` | 連抽 4 張（開局）；數字可以改 |
 | `yes`／`y`、`no`／`n`、`stats`、`menu`／`m` | 跟四顆按鈕一樣 |
 | `stand`、`undo`、`mode`、`shuffle`、`reset`、`hint`、`sound` | 直接做，不用進選單 |
+| `ir`、`ir3800` | 看紅外線現在的數值；把門檻暫時改成 3800（重開機恢復） |
 | `status` | 印出目前狀態 |
 | `help` | 說明 |
 
@@ -101,7 +105,7 @@ OLED 底部的按鈕提示也是四格，跟實體按鈕對齊：√ 確認、x 
 
 ## 其他接線
 
-OLED SDA21／SCL22；LED 紅13 黃14 綠33（亮度 PWM R255 Y255 G130，在 `config.h` 改）；有源蜂鳴器 16（刷牌短嗶、警告長嗶、洗牌嗶 3 聲、該洗牌長嗶 2 聲）。
+紅外線 AO→35（DO 不用接）；OLED SDA21／SCL22；LED 紅13 黃14 綠33（亮度 PWM R255 Y255 G130，在 `config.h` 改）；有源蜂鳴器 16（刷牌短嗶、警告長嗶、洗牌嗶 3 聲、該洗牌長嗶 2 聲）。
 
 注意：型別（enum、struct）要放在 `.h` 或 `.ino` 最前面，Arduino 自動產生函式宣告時才找得到。
 
@@ -129,4 +133,4 @@ OLED SDA21／SCL22；LED 紅13 黃14 綠33（亮度 PWM R255 Y255 G130，在 `co
 
 序列埠指令（115200，Newline）：`list` 印對照表；`export` 印出可直接複製存檔的對照表（C++ 格式，52 張登錄完、抽檢完也會自動印一次）；`fix KS` 更正剛剛刷的那張（跟原本的 ♠K 互換，沒登錄過的新貼片則取代 ♠K）；`register`／`check` 切換模式。
 
-`smart_poker` 的 `card_input_rfid.h` 用同一份 `card_store.h` 讀對照表，牌的編號跟 `cards.h` 一樣。
+`smart_poker` 的 `card_detect.h` 用同一份 `card_store.h` 讀對照表，牌的編號跟 `cards.h` 一樣。

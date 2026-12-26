@@ -19,7 +19,7 @@ smart-nfc-poker/
 │  └─ ir_rc522_test/      紅外線＋RC522 合併：讀卡機平常關著，紅外線碰到牌才打開讀卡
 └─ main/                  主程式
    ├─ card_register/      52 張牌登錄（UID ↔ 牌面）＋隨機抽檢；做好牌之後先跑這個
-   ├─ smart_poker/        ★ 21 點主程式（多檔模組；刷牌目前用序列埠模擬）
+   ├─ smart_poker/        ★ 21 點主程式（多檔模組；紅外線＋NFC 刷實體牌，也可用序列埠打字）
    └─ blackjack_core/     舊的單檔版本（已由 smart_poker 取代，留著參考）
 ```
 

@@ -7,7 +7,7 @@
 //   counting.h          Hi-Lo、爆牌機率、建議（模式二）
 //   feedback.h          LED 燈號、蜂鳴器
 //   display.h           OLED 畫面
-//   card_input.h        刷牌輸入：card_input_rfid.h（實體 NFC 牌，主要）＋card_input_serial.h（打字，備用）
+//   card_input.h        刷牌輸入：card_detect.h（紅外線＋NFC，主要）＋card_input_serial.h（打字，備用）
 //   card_store.h、card_table.h  52 張牌的 UID 對照表（跟 card_register 裡的一樣）
 //   buttons.h           按鈕防彈跳、短按／長按
 //   actions.h           動作：刷牌、停牌、復原、切換、洗牌

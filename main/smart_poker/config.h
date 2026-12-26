@@ -2,7 +2,7 @@
 #pragma once
 
 // ================= 刷牌輸入方式（可以同時開，不用的註解掉） =================
-// 實體刷牌（主要）：RC522 刷 NFC 牌，用 UID 對照表認出是哪一張
+// 實體刷牌（主要）：紅外線碰到牌 → 打開 RC522 讀 NFC，用 UID 對照表認出是哪一張
 #define CARD_INPUT_RFID
 // 序列埠（備用）：打牌面（KS、TH）或 r 隨機抽一張
 #define CARD_INPUT_SERIAL
@@ -29,7 +29,10 @@ const int BUZZER = 16;
 
 // ================= RC522（刷 NFC 牌） =================
 const int RC522_SS = 5, RC522_SCK = 18, RC522_MOSI = 23, RC522_MISO = 19, RC522_RST = 4;
-const int IR_DO = 34, IR_AO = 35;
+
+// ================= 紅外線（TCRT5000，在讀卡機前面） =================
+const int IR_AO = 35;                     // 只用類比輸出 AO，DO 不用接
+const int IR_ON = 4000;                   // 強度（4095 - AO）到這個值就算有牌；沒有牌時約 2200
 
 // ================= 洗牌提醒 =================
 const int SHUFFLE_AT = 15;                // 一局結束時剩幾張以下就提醒洗牌
