@@ -1,9 +1,10 @@
-// 紅外線＋讀卡機合併測試：牌要「先經過紅外線，再到讀卡機」才算發出一張
+// 紅外線＋讀卡機合併測試：讀卡機平常關著，紅外線碰到牌才打開
 //
 //   發牌盒 →→→ [紅外線 TCRT5000] → [讀卡機 RC522] →→→ 桌面
 //
-//   正向（左 → 右）：紅外線先看到牌 → 讀卡機讀到 → OK，張數 +1
-//   反向（右 → 左）：讀卡機先看到牌 → REVERSE，不算；要等牌完全離開才恢復
+//   正向（左 → 右）：紅外線看到牌 → 打開讀卡機天線 → 讀到 → OK，張數 +1 → 牌離開後關掉天線
+//   只碰到讀卡機（例如從右邊伸進來）：天線是關的，不會有任何反應
+//   限制：牌從右邊一路拉過紅外線，還是會被讀到（主程式會用「這張牌發過了」擋掉）
 //   漏讀：紅外線看到東西，讀卡機卻沒讀到 → MISS（牌太快、太高，或只是手指經過）
 //
 // 接線（跟主程式一樣）：
@@ -39,16 +40,14 @@ const unsigned long IR_CLEAR_MS = 20;     // 而且要持續這麼久
 const unsigned long READ_WINDOW_MS = 500; // 牌離開紅外線後，最多再等讀卡機多久
 const unsigned long IR_MIN_MS = 30;       // 紅外線亮不到這麼久就當雜訊，不算漏讀
 const unsigned long GONE_MS = 120;        // 讀卡機多久沒回應才算牌拿開
-const unsigned long RESET_CLEAR_MS = 300; // 反向的牌：兩個感測器都要空這麼久才恢復
 
 // ================= 狀態 =================
 enum State {
-  ST_IDLE,      // 等牌
-  ST_ARMED,     // 紅外線先看到牌，等讀卡機
-  ST_LEAVING,   // 已經算進去，等牌離開
-  ST_REVERSE    // 讀卡機先看到牌，不算，等牌完全離開
+  ST_IDLE,      // 等牌，讀卡機天線關
+  ST_ARMED,     // 紅外線看到牌，天線開，等讀卡機讀到
+  ST_LEAVING    // 已經算進去，等牌離開（天線還開著，才知道牌走了沒）
 };
-enum Result { RES_NONE, RES_OK, RES_REVERSE, RES_MISS };
+enum Result { RES_NONE, RES_OK, RES_MISS };
 
 MFRC522 rfid(RC522_SS, RC522_RST);
 Adafruit_SSD1306 display(128, 64, &Wire, -1);
@@ -56,7 +55,7 @@ Adafruit_SSD1306 display(128, 64, &Wire, -1);
 State state = ST_IDLE;
 Result lastResult = RES_NONE;
 int lastCard = -1;                        // 0~51；-1 = 還沒讀到或不認得
-int okCount = 0, revCount = 0, missCount = 0;
+int okCount = 0, missCount = 0;
 
 int irValue = 0;                          // 現在的強度
 int irPeak = 0;                           // 最近 1.5 秒的最高值（看牌經過時衝到多少）
@@ -66,28 +65,25 @@ unsigned long irOnAt = 0, irOffAt = 0;    // 開始擋住、離開的時間
 unsigned long irLastHighAt = 0;
 
 unsigned long seenAt = 0;                 // 讀卡機最後一次有回應
-unsigned long firstReadAt = 0;            // 反向的牌被讀卡機看到的時間
 bool armedWhileBusy = false;              // 紅外線亮的時候，上一張還在讀卡機上
-bool uidDone = false;                     // 反向的牌是否已經讀出是哪一張
-bool revIrLogged = false;
 
 const char RANK_CHAR[14] = "A23456789TJQK";
 const char* SUIT_UTF8[4] = { "♠", "♥", "♦", "♣" };
 const char SUIT_OLED[4] = { 6, 3, 4, 5 };  // OLED 字型裡的 ♠♥♦♣
 
 // ================= OLED：放在另一顆核心畫 =================
-// 畫一次約 25ms，如果跟感測放在一起，這段時間會看不出「誰先看到牌」
+// 畫一次約 25ms，如果跟感測放在一起，牌很快經過時會來不及讀
 struct View {
   State state;
   Result result;
-  int card, ok, rev, miss, ir, peak, threshold;
+  int card, ok, miss, ir, peak, threshold;
 };
 View view = {};
 portMUX_TYPE viewMux = portMUX_INITIALIZER_UNLOCKED;
 
 void publishView() {
   portENTER_CRITICAL(&viewMux);
-  view = { state, lastResult, lastCard, okCount, revCount, missCount, irValue, irPeak, irOn };
+  view = { state, lastResult, lastCard, okCount, missCount, irValue, irPeak, irOn };
   portEXIT_CRITICAL(&viewMux);
 }
 
@@ -95,7 +91,11 @@ void drawView(const View& v) {
   display.clearDisplay();
   display.setTextSize(1);
   display.setCursor(0, 0);
-  display.printf("OK:%d REV:%d MISS:%d", v.ok, v.rev, v.miss);
+  display.printf("OK:%d  MISS:%d", v.ok, v.miss);
+
+  // 右上角：讀卡機天線現在開還是關
+  display.setCursor(86, 0);
+  display.print(v.state == ST_IDLE ? "NFC off" : "NFC ON");
 
   // 中間大字：上一次的結果；紅外線剛看到牌時顯示 IR...
   display.setTextSize(3);
@@ -109,7 +109,6 @@ void drawView(const View& v) {
       display.write(SUIT_OLED[v.card / 13]);
     } else display.print("??");
   }
-  else if (v.result == RES_REVERSE) display.print("REVERSE");
   else if (v.result == RES_MISS) display.print("MISS");
   else display.print("READY");
 
@@ -161,12 +160,11 @@ void updateBuzzer() {
   }
 }
 
-// 黃＝紅外線看到牌，等讀卡；綠＝算進去；紅＝反向或漏讀
+// 黃＝紅外線看到牌，等讀卡；綠＝算進去；紅＝漏讀
 void updateLeds() {
-  bool bad = state == ST_REVERSE || (state == ST_IDLE && lastResult == RES_MISS);
   digitalWrite(LED_YELLOW, state == ST_ARMED);
   digitalWrite(LED_GREEN, state == ST_LEAVING);
-  digitalWrite(LED_RED, bad);
+  digitalWrite(LED_RED, state == ST_IDLE && lastResult == RES_MISS);
 }
 
 // ================= 紅外線 =================
@@ -194,6 +192,13 @@ bool updateIr() {
 }
 
 // ================= 讀卡機 =================
+// 開關 RC522 的天線：關掉時晶片還醒著，只是不發射，所以再打開很快
+void nfcOn() {
+  rfid.PCD_AntennaOn();
+  delay(5);                   // 牌靠天線供電，要等它醒來才會回應
+}
+void nfcOff() { rfid.PCD_AntennaOff(); }
+
 // 有沒有「新的」牌（已經讀過、休眠中的牌不會回應）
 bool newCardOnReader() {
   if (!rfid.PICC_IsNewCardPresent()) return false;
@@ -219,7 +224,7 @@ bool readerBusy() {
   return millis() - seenAt < GONE_MS;
 }
 
-// ================= 判斷順序 =================
+// ================= 流程 =================
 void printCard() {
   if (lastCard >= 0) {
     if (lastCard % 13 == 9) Serial.printf("%s10", SUIT_UTF8[lastCard / 13]);
@@ -233,6 +238,12 @@ void printCard() {
 void arm(bool busy) {
   state = ST_ARMED;
   armedWhileBusy = busy;
+  if (!busy) nfcOn();         // 上一張還在的話，天線本來就開著
+}
+
+void goIdle() {
+  nfcOff();
+  state = ST_IDLE;
 }
 
 void acceptCard() {
@@ -242,38 +253,18 @@ void acceptCard() {
   beep(1, 40);
   Serial.printf("[OK %d] ", okCount);
   printCard();
-  Serial.printf("  紅外線比讀卡機早 %lu ms，紅外線最高 %d\n", millis() - irOnAt, irPeak);
-}
-
-void rejectReverse() {
-  revCount++;
-  lastResult = RES_REVERSE;
-  lastCard = -1;
-  state = ST_REVERSE;
-  firstReadAt = millis();
-  uidDone = false;
-  revIrLogged = false;
-  beep(1, 300);
-  Serial.printf("[反向 %d] 讀卡機先看到牌，不算。當時紅外線 %d（門檻 %d）\n", revCount, irValue, irOn);
-  if (irValue > irOn - 1000) Serial.println("        ?? 紅外線其實有反應，只是沒到門檻。如果牌是從左邊來的，請把門檻調低");
-}
-
-// 反向的牌也讀出是哪一張，只印在序列埠給你對照
-void readReverseCard() {
-  uidDone = readCard();
-  if (!uidDone) return;
-  Serial.print("        這張是 ");
-  printCard();
-  Serial.println();
+  Serial.printf("  紅外線碰到後 %lu ms 讀到，紅外線最高 %d\n", millis() - irOnAt, irPeak);
 }
 
 void endWithoutRead() {
-  state = ST_IDLE;
-  if (irOffAt - irOnAt < IR_MIN_MS) return;   // 太短，當雜訊
   if (armedWhileBusy) {
+    state = ST_LEAVING;       // 上一張可能還在讀卡機上，先等它離開
+    seenAt = millis();
     Serial.println("（紅外線又亮了一次，但沒有新牌，可能是上一張被拉回來）");
     return;
   }
+  goIdle();
+  if (irOffAt - irOnAt < IR_MIN_MS) return;   // 太短，當雜訊
   missCount++;
   lastResult = RES_MISS;
   beep(2, 80);
@@ -285,10 +276,6 @@ void updateState(bool irRising) {
   switch (state) {
     case ST_IDLE:
       if (irRising) arm(false);
-      else if (newCardOnReader()) {
-        rejectReverse();
-        readReverseCard();
-      }
       break;
 
     case ST_ARMED:
@@ -298,19 +285,7 @@ void updateState(bool irRising) {
 
     case ST_LEAVING:
       if (irRising) arm(true);                       // 上一張還沒走遠，下一張就來了
-      else if (!readerBusy() && !irBlocked) state = ST_IDLE;
-      break;
-
-    case ST_REVERSE:
-      if (irRising && !revIrLogged) {
-        revIrLogged = true;
-        Serial.printf("        紅外線晚了 %lu ms 才看到牌\n", now - firstReadAt);
-      }
-      if (!uidDone) {
-        if (newCardOnReader()) readReverseCard();
-      } else readerBusy();
-      now = millis();
-      if (!irBlocked && now - seenAt >= RESET_CLEAR_MS && now - irOffAt >= RESET_CLEAR_MS) state = ST_IDLE;
+      else if (!readerBusy() && !irBlocked) goIdle();
       break;
   }
 }
@@ -329,7 +304,7 @@ void handleSerial() {
     buf[n] = 0;
     n = 0;
     if (buf[0] == 'r') {
-      okCount = revCount = missCount = 0;
+      okCount = missCount = 0;
       lastResult = RES_NONE;
       Serial.println("次數歸零");
       continue;
@@ -374,15 +349,16 @@ void setup() {
     display.display();
     while (true) delay(1000);
   }
-  // 沒有牌時，函式庫預設要等 25ms 才放棄；改成 5ms，才分得出誰先看到牌
+  // 沒有牌時，函式庫預設要等 25ms 才放棄；改成 5ms，牌很快經過時才來得及多試幾次
   // （計時器一格 25us，200 格 = 5ms）
   rfid.PCD_WriteRegister(MFRC522::TReloadRegH, 0);
   rfid.PCD_WriteRegister(MFRC522::TReloadRegL, 200);
+  nfcOff();
 
   updateIr();
   Serial.printf("紅外線現在 %d，門檻 %d\n", irValue, irOn);
   if (irBlocked) Serial.println("!! 沒有牌就超過門檻了，請輸入更大的數字，或檢查紅外線前面有沒有東西");
-  Serial.println("開始測試：正向應該是 OK，反向應該是 REVERSE");
+  Serial.println("開始測試：從左邊發牌應該是 OK；只碰讀卡機應該沒反應");
 
   publishView();
   xTaskCreatePinnedToCore(oledTask, "oled", 4096, NULL, 1, NULL, 0);
