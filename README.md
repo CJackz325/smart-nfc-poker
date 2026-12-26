@@ -16,7 +16,7 @@ smart-nfc-poker/
 │  ├─ i2c_scanner/        找 I2C 位址（OLED 應為 0x3C）
 │  ├─ rc522_test/         RC522 讀卡
 │  ├─ tcrt5000_test/      紅外線感測（DO34 / AO35）
-│  └─ ir_rc522_test/      紅外線＋RC522 合併：先過紅外線再讀到牌才算，反向不算
+│  └─ ir_rc522_test/      紅外線＋RC522 合併：讀卡機平常關著，紅外線碰到牌才打開讀卡
 └─ main/                  主程式
    ├─ card_register/      52 張牌登錄（UID ↔ 牌面）＋隨機抽檢；做好牌之後先跑這個
    ├─ smart_poker/        ★ 21 點主程式（多檔模組；刷牌目前用序列埠模擬）
