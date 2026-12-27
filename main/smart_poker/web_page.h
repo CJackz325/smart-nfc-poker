@@ -69,7 +69,7 @@ section{border-top:1px solid var(--line);padding-block:26px}
 .res{margin-top:16px}.res p{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .bar{display:flex;gap:2px;margin:6px 0 4px;height:28px}
 .bar span{border-radius:4px;color:#0a1a12;font-weight:700;font-size:14px;line-height:28px;padding-left:8px;white-space:nowrap;overflow:hidden}
-.W{--c:var(--win)}.L{--c:var(--lose)}.P{--c:var(--push)}.bar span,.dot{background:var(--c)}.num{color:var(--c);font-weight:700}
+.W{--c:var(--win)}.L{--c:var(--lose)}.P{--c:var(--push)}.Y{--c:#f7d85c}.N{--c:#8b9d93}.bar span,.dot{background:var(--c)}.num{color:var(--c);font-weight:700}
 .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
 .top{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;justify-content:space-between;margin-bottom:12px}
 #scroll{max-height:430px;overflow:auto;border:1px solid var(--line);border-radius:12px;background:var(--deep)}
@@ -119,7 +119,7 @@ th,td{padding:9px 14px;border-bottom:1px solid var(--line);white-space:nowrap}td
   </div>
 </section>
 <section>
-  <div class="top"><div><h2>歷史紀錄</h2><p class="soft" id="cnt"></p><p class="soft">時間（時:分:秒）是這局確定、寫入紀錄的那一刻。</p></div><button id="load">從 Notion 載入歷史紀錄</button></div>
+  <div class="top"><div><h2>歷史紀錄</h2><p class="soft" id="cnt"></p><p class="soft">時間（時:分:秒）是這局確定、寫入紀錄的那一刻。<br>跟隨次數＝跟提示一樣的次數 / 決定次數：<span class="num W">全部跟隨</span>、<span class="num Y">部分跟隨</span>、<span class="num L">完全沒跟</span>、<span class="num N">0 / 0 不用決定</span>。</p></div><button id="load">從 Notion 載入歷史紀錄</button></div>
   <div id="scroll" tabindex="0"><table><thead><tr><th>局</th><th>時間</th><th>模式</th><th>玩家</th><th>莊家</th><th>結果</th><th>跟隨次數</th><th>Notion</th></tr></thead><tbody id="log"></tbody></table><p id="none"></p></div>
 </section>
 </main>
@@ -178,7 +178,7 @@ function merge(){
   $('res').innerHTML=st.map((s,i)=>`<div class="res"><p><span><span class="m${i+1}"></span>${KN[i+1]}</span><span class="soft">${s.n?`${s.n} 局：<span class="num W">${s.W} 勝</span> <span class="num L">${s.L} 負</span> <span class="num P">${s.P} 平手</span>`:'還沒有紀錄'}</span></p>${s.n?`<div class="bar">${['W','L','P'].filter(k=>s[k]).map(k=>`<span class="${k}" style="flex:${s[k]} 0 0">${s[k]/s.n>.1?s[k]:''}</span>`).join('')}</div>`:''}</div>`).join('');
   $('cnt').textContent=all.length?`共 ${all.length} 局${old.length?`，其中 ${all.length-now.length} 局從 Notion 載入`:''}`:'';
   $('none').textContent=all.length?'':'還沒有紀錄。玩完一局，按 YES 或刷下一局的牌就會出現在這裡。';
-  $('log').innerHTML=[...all].reverse().map(x=>`<tr><td>#${x.n}</td><td>${when(x.t)}</td><td><span class="m${x.k}"></span>${KN[x.k]}</td><td>${cards(x.p)}</td><td>${cards(x.d)}</td><td><span class="num ${x.r}">${{W:'勝',L:'負',P:'平手'}[x.r]}</span>，${WHY[x.why]||x.why}</td><td>${x.dec?x.same+' / '+x.dec:'不用決定'}</td><td${x.up==4?' class="red"':''}>${UP[x.up]}</td></tr>`).join('');
+  $('log').innerHTML=[...all].reverse().map(x=>`<tr><td>#${x.n}</td><td>${when(x.t)}</td><td><span class="m${x.k}"></span>${KN[x.k]}</td><td>${cards(x.p)}</td><td>${cards(x.d)}</td><td><span class="num ${x.r}">${{W:'勝',L:'負',P:'平手'}[x.r]}</span>，${WHY[x.why]||x.why}</td><td class="num ${!x.dec?'N':!x.same?'L':x.same<x.dec?'Y':'W'}">${x.same} / ${x.dec}</td><td${x.up==4?' class="red"':''}>${UP[x.up]}</td></tr>`).join('');
   drawChart();
 }
 // 按名稱開關那條線；全部關掉就全部重新打開。橫軸只看還開著的線
