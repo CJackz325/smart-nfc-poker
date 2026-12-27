@@ -1,5 +1,5 @@
 // 52 張牌的 UID 對照表（card_register 匯出，2026-12-26）
-// 備份用：正本在 ESP32 的 NVS；換板子或資料被清掉時用這份，不必重刷
+// 主程式就是用這份認牌；用 card_register 改過牌，要把 export 的結果貼過來再上傳
 #pragma once
 #include "card_store.h"
 
