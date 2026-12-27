@@ -11,6 +11,10 @@
 //   card_store.h、card_table.h  52 張牌的 UID 對照表（跟 card_register 裡的一樣）
 //   screens.h           標題、選擇、連線頁，斷線詢問，按鈕總入口
 //   net.h               Wi-Fi 連線（帳號密碼在 secrets.h，範本是 secrets.example.h）
+//   records.h           每局紀錄（記憶體裡最多 200 局）
+//   notion.h            把每局存到 Notion、載入歷史紀錄
+//   certs.h             連 Notion 用的根憑證
+//   json.h              組文字的小工具
 //   web.h、web_page.h   網頁伺服器、即時牌局網頁
 //   buttons.h           按鈕防彈跳、短按／長按
 //   actions.h           動作：刷牌、停牌、復原、切換、洗牌
@@ -26,18 +30,21 @@
 #include "counting.h"
 #include "feedback.h"
 #include "net.h"
+#include "json.h"
+#include "records.h"
 #include "display.h"
 #include "card_input.h"
 #include "buttons.h"
 #include "actions.h"
 #include "menu.h"
 #include "screens.h"
+#include "notion.h"
 #include "speed.h"
 #include "console.h"
 #include "web.h"
 
 // 按鈕功能（麵包板由左到右第 1～4 顆）
-//   第 1 顆 GPIO32 YES  ：短按 停牌；選單裡＝確認（開機的標題、選擇頁見 screens.h）
+//   第 1 顆 GPIO32 YES  ：短按 停牌；結算後＝確定結果；選單裡＝確認（開機的標題、選擇頁見 screens.h）
 //   第 2 顆 GPIO25 NO   ：短按 復原上一步；選單裡＝返回
 //   第 3 顆 GPIO26 STATS：短按 切換主畫面／統計畫面；選單裡＝往下；長按 顯示／隱藏建議（模式二）
 //   第 4 顆 GPIO27 MENU ：短按 打開選單；選單裡＝往上
@@ -52,6 +59,7 @@ void handleButtons() {
 
 void setup() {
   Serial.begin(115200);
+  recordsBegin();
   buttonsBegin();
   feedbackBegin();
   displayBegin();
@@ -62,6 +70,7 @@ void setup() {
   resetAll();
   changed();
   webBegin();
+  notionBegin();
 }
 
 void loop() {
@@ -71,6 +80,7 @@ void loop() {
   onCard(cardInputPoll());
   menuUpdate();
   screenUpdate();
+  notionUpdate();
   updateBuzzer();
   updateLeds();
   displayUpdate();

@@ -4,7 +4,6 @@
 // 其他地方只讀 netState、netSsid、netIp，用 netConnect()、netOff() 下命令。
 #pragma once
 #include <WiFi.h>
-#include <ESPmDNS.h>
 
 struct WifiLogin { const char* ssid; const char* pass; };
 
@@ -49,7 +48,7 @@ void netPrint() {
   switch (netState) {
     case NET_OFF: Serial.println("Wi-Fi：離線模式（沒有開）"); break;
     case NET_JOINING: Serial.printf("Wi-Fi：正在連 %s ...\n", netSsid); break;
-    case NET_JOINED: Serial.printf("Wi-Fi：已連上 %s，網頁 http://%s 或 http://%s.local\n", netSsid, netIp, NET_NAME); break;
+    case NET_JOINED: Serial.printf("Wi-Fi：已連上 %s，網頁 http://%s\n", netSsid, netIp); break;
     case NET_FAILED: Serial.println("!! Wi-Fi：secrets.h 裡的都連不上"); break;
     case NET_LOST: Serial.printf("!! Wi-Fi：跟 %s 斷線了\n", netSsid); break;
   }

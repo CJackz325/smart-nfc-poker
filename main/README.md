@@ -26,6 +26,10 @@ main/smart_poker/
 ├─ secrets.example.h      Wi-Fi 帳號密碼的範本，複製成 secrets.h 再填
 ├─ web.h                  網頁伺服器：把牌局變成 JSON 給網頁
 ├─ web_page.h             網頁內容（HTML、CSS、JavaScript）
+├─ records.h              每局紀錄（記憶體裡最多 200 局）
+├─ notion.h               把每局存到 Notion、載入歷史紀錄
+├─ certs.h                連 Notion 用的根憑證（公開資料）
+├─ json.h                 組文字的小工具
 ├─ buttons.h              按鈕防彈跳、短按／長按（1200ms）
 ├─ actions.h              動作：刷牌、停牌、復原、切換、洗牌
 ├─ menu.h                 選單、YES／NO
@@ -61,12 +65,29 @@ main/smart_poker/
 
 1. 把 `secrets.example.h` 複製成 `secrets.h`（同一個資料夾），填 Wi-Fi 名稱和密碼，再上傳。`secrets.h` 不會進 GitHub，每台電腦要自己放一份；公用電腦用完要刪掉。
 2. 連上後看序列埠，或 OLED 的選單 → Wi-Fi，會顯示網址。
-3. 電腦連**同一個 Wi-Fi**，瀏覽器打那個網址，例如 `http://192.168.137.123`。也可以試 `http://smart-poker.local`。
+3. 電腦連**同一個 Wi-Fi**，瀏覽器打那個網址，例如 `http://192.168.137.123`。
 
 - ESP32 只能連 2.4GHz。`secrets.h` 可以填好幾個 Wi-Fi（例如學校電腦、手機熱點），會依序試，每個最多 12 秒。
 - 網頁跟 OLED 看到的一樣：暗牌翻開前不會送出去，模式一不顯示算牌和建議。
 - 網路在 ESP32 的另一個核心跑，跟刷牌、按鈕分開。
 - 覺得刷牌變慢：序列埠每張牌會印「讀卡 45 ms，試了 3 次」，再打 `speed` 看主迴圈，線上和離線各試一次來比較。
+
+## 每局紀錄與 Notion
+
+- **一局怎麼算確定**：結算後按 YES，或直接刷下一局的牌（洗牌、換模式也算）。確定後就留一筆紀錄並上傳，不能再復原；還沒確定前按 NO 可以復原。
+- **網頁**顯示勝率折線圖、勝負比例和歷史紀錄表格。ESP32 最多留最近 200 局，**關機就清掉**，長期保存靠 Notion。
+- **上傳**在背景進行，不會卡住刷牌。一局最多試 3 次，還是失敗就跳 `NOT SAVED`，不會留著補傳。離線和斷線時的局不會上傳。
+- **從 Notion 載入歷史紀錄**：網頁上的按鈕，最多載入最新的 200 局。
+
+第一次設定：
+
+1. 到 https://app.notion.com/developers/connections 按 **New connection**，取名字，驗證方式選 **API token**，建立。
+2. 在 **Configuration** 複製 API token。這是密碼，只能貼在 `secrets.h`。
+3. 在 **Content access → Edit access** 選牌局紀錄的資料庫。
+4. 在 `secrets.h` 填 `NOTION_KEY`（剛複製的）和 `NOTION_DB`（資料庫的 data source ID），重新上傳程式。
+
+資料庫的欄位名稱不要改，程式靠名稱寫入；`data` 欄是載入歷史紀錄用的。
+程式空間已經用到約 96%，之後要再加大功能，板子請改選 **ESP32 Dev Module**，Partition Scheme 選 **Huge APP**。
 
 ## 洗牌提醒
 
@@ -76,7 +97,7 @@ main/smart_poker/
 
 | 按鈕 | 名稱 | 短按 | 長按 1.2 秒 |
 |---|---|---|---|
-| 第 1 顆 GPIO32 | YES | 停牌；選單裡＝確認 | － |
+| 第 1 顆 GPIO32 | YES | 停牌；結算後＝確定結果；選單裡＝確認 | － |
 | 第 2 顆 GPIO25 | NO | 復原上一步；選單裡＝返回 | － |
 | 第 3 顆 GPIO26 | STATS | 切換主畫面／統計畫面；選單裡＝↓ | 顯示／隱藏建議（模式二） |
 | 第 4 顆 GPIO27 | MENU | 打開選單；選單裡＝↑ | － |

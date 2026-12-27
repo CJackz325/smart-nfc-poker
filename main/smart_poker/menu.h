@@ -1,7 +1,7 @@
 // menu.h：選單＋YES／NO 按鈕的意思
 //
 // MENU：打開選單；選單裡＝往上；STATS：選單裡＝往下
-// YES：選單裡＝執行／確認；平常＝停牌（只有玩家回合能停牌）
+// YES：選單裡＝執行／確認；玩家回合＝停牌；結算後＝確定結果（之後不能復原）
 // NO ：選單裡＝返回／離開；平常＝復原上一步
 // 四顆按鈕怎麼分配在 screens.h 的 pressButton()
 // 選單選項：Mode（切換模式 1/2）、Shuffle deck（洗牌，要再按 YES 確認）、
@@ -37,7 +37,7 @@ void menuMove(int step) {   // +1 往下、-1 往上，到底會繞回去
 }
 
 void onYes() {
-  if (!menuOpen) { onStand(); return; }
+  if (!menuOpen) { if (phase == PH_RESULT) onConfirm(); else onStand(); return; }
   menuTouchedAt = millis();
   switch (menuIdx) {
     case MI_MODE:

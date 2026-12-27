@@ -9,3 +9,7 @@ const WifiLogin WIFI_LIST[] = {
   { "學校電腦的 Wi-Fi 名稱", "密碼" },
   { "手機熱點名稱", "密碼" },
 };
+
+// Notion（不填就只是不上傳）。步驟見 main/README.md
+#define NOTION_KEY "ntn_貼上自己的金鑰"
+#define NOTION_DB "貼上資料庫的 data source ID"

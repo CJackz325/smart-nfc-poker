@@ -39,7 +39,6 @@ const int SHUFFLE_AT = 15;                // 一局結束時剩幾張以下就�
 const unsigned long REMIND_SWAP_MS = 1500; // 結算畫面最下面「原因 ↔ 洗牌提醒」多久換一次
 
 // ================= 網路（Wi-Fi 帳號密碼在 secrets.h） =================
-const char* NET_NAME = "smart-poker";     // 網頁也可以打 http://smart-poker.local
 const unsigned long WIFI_TRY_MS = 12000;  // 每個 Wi-Fi 最多試多久
 const unsigned long WIFI_LOST_MS = 5000;  // 斷線多久才算真的斷線
 #define WIFI_TX_POWER WIFI_POWER_11dBm    // 發射功率；離熱點太遠連不上就改 WIFI_POWER_19_5dBm
