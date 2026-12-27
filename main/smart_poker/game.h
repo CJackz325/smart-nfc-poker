@@ -35,7 +35,8 @@ bool shoeUsed[52];              // 之前的局發過的牌
 int wins = 0, losses = 0, pushes = 0;
 int roundsDone = 0;             // 已經結束的局數（局數流水號用）
 
-int mode = 2;                   // 1 = 判斷模式，2 = 玩家視角（算牌）
+int mode = 2;                   // 1 = 一般模式，2 = 提示模式（顯示算牌和建議）
+const char* const MODE_NAME[] = { "", "一般模式", "提示模式" };   // Notion 的「模式」選項也要用這兩個名稱
 
 // ---------- 規則 ----------
 void settle(Outcome o, const char* why) {

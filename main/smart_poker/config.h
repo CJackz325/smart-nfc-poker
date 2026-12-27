@@ -32,7 +32,7 @@ const int RC522_SS = 5, RC522_SCK = 18, RC522_MOSI = 23, RC522_MISO = 19, RC522_
 
 // ================= 紅外線（TCRT5000，在讀卡機前面） =================
 const int IR_AO = 35;                     // 只用類比輸出 AO，DO 不用接
-const int IR_ON = 4000;                   // 強度（4095 - AO）到這個值就算有牌；沒有牌時約 2200
+const int IR_ON = 3800;                   // 強度（4095 - AO）到這個值就算有牌；沒有牌時約 2200
 
 // ================= 洗牌提醒 =================
 const int SHUFFLE_AT = 15;                // 一局結束時剩幾張以下就提醒洗牌
@@ -42,6 +42,10 @@ const unsigned long REMIND_SWAP_MS = 1500; // 結算畫面最下面「原因 ↔
 const unsigned long WIFI_TRY_MS = 12000;  // 每個 Wi-Fi 最多試多久
 const unsigned long WIFI_LOST_MS = 5000;  // 斷線多久才算真的斷線
 #define WIFI_TX_POWER WIFI_POWER_11dBm    // 發射功率；離熱點太遠連不上就改 WIFI_POWER_19_5dBm
+
+// ================= 序列埠 =================
+const int CLI_GAP = 20;                   // 每次更新先印幾個空行，把舊畫面推上去；視窗比較高就調大
+const int CLI_TX_BUFFER = 1024;           // 傳送緩衝區：整個畫面先放進去，在背景慢慢送，不會卡住刷牌
 
 // ================= 其他 =================
 const unsigned long WARN_SHOW_MS = 1500;  // 警告畫面顯示多久

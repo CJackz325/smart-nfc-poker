@@ -35,7 +35,7 @@ void jsonHand(JsonBuf& j, const char* key, const int* cards, int n, bool hideHol
   j.add("]");
 }
 
-// 網頁跟 OLED 看到的一樣：模式一沒有算牌和建議，建議可以用按鈕隱藏
+// 網頁跟 OLED 看到的一樣：一般模式沒有算牌和建議，建議可以用按鈕隱藏
 void buildState(char* out, int cap) {
   const char* PH[5] = { "WAIT", "DEAL", "PLAYER", "DEALER", "END" };
   JsonBuf j = { out, cap, 0 };

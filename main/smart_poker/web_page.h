@@ -18,8 +18,8 @@ h1{font-size:clamp(24px,3vw,34px);line-height:1.15;margin:0}
 h2{font-size:21px;line-height:1.3;margin:0 0 4px}
 p{margin:0}
 .soft{color:var(--soft);font-size:14px}
-.m1,.m2{display:inline-block;width:18px;height:4px;border-radius:2px;vertical-align:middle;margin-right:8px;background:var(--blue)}
-.m2{background:var(--gold)}
+.m1,.m2,.m3{display:inline-block;width:18px;height:4px;border-radius:2px;vertical-align:middle;margin-right:8px;background:var(--blue)}
+.m2{background:var(--gold)}.m3{background:linear-gradient(90deg,var(--ink) 7px,transparent 7px 11px,var(--ink) 11px)}
 
 /* 牌桌 */
 #table{display:grid;grid-template-columns:minmax(0,1fr) 300px;background:var(--deep);border:2px solid var(--gold);border-radius:28px;overflow:hidden}
@@ -69,7 +69,7 @@ section{border-top:1px solid var(--line);padding-block:26px}
 .res{margin-top:16px}.res p{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .bar{display:flex;gap:2px;margin:6px 0 4px;height:28px}
 .bar span{border-radius:4px;color:#0a1a12;font-weight:700;font-size:14px;line-height:28px;padding-left:8px;white-space:nowrap;overflow:hidden}
-.W{--c:var(--win)}.L{--c:var(--lose)}.P{--c:var(--push)}.bar span,.dot{background:var(--c)}.num{color:var(--c);font-weight:700}
+.W{--c:var(--win)}.L{--c:var(--lose)}.P{--c:var(--push)}.Y{--c:#f7d85c}.N{--c:#8b9d93}.bar span,.dot{background:var(--c)}.num{color:var(--c);font-weight:700}
 .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
 .top{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;justify-content:space-between;margin-bottom:12px}
 #scroll{max-height:430px;overflow:auto;border:1px solid var(--line);border-radius:12px;background:var(--deep)}
@@ -106,20 +106,21 @@ th,td{padding:9px 14px;border-bottom:1px solid var(--line);white-space:nowrap}td
 <dl id="rec"><div class="all"><dt>總局數</dt><dd id="n">–</dd></div><div class="W"><dt>勝</dt><dd id="w">–</dd></div><div class="L"><dt>負</dt><dd id="l">–</dd></div><div class="P"><dt>平手</dt><dd id="t">–</dd></div><div class="all"><dt>勝率（平手不算）</dt><dd id="rate">–</dd></div></dl>
 <section class="two">
   <div>
-    <h2>兩種模式的累積勝率</h2>
-    <p class="soft">勝率＝勝 ÷（勝＋負），平手不算。橫軸是該模式玩到第幾局。<br>按模式名稱可以顯示或隱藏那條線。</p>
-    <div class="key" id="k1"><button aria-pressed="true"></button><button aria-pressed="true"></button></div>
-    <div class="plot"><svg id="c1" role="img" aria-label="兩種模式的累積勝率折線圖，逐局資料見下方表格"></svg></div>
+    <h2>累積勝率比較</h2>
+    <p class="soft">勝率＝勝 ÷（勝＋負），平手不算。橫軸是該類玩到第幾局。<br>按名稱可以顯示或隱藏那條線。</p>
+    <div class="key" id="k1"><button aria-pressed="true"></button><button aria-pressed="true"></button><button aria-pressed="true"></button></div>
+    <div class="plot"><svg id="c1" role="img" aria-label="一般模式、跟隨提示、偏離提示的累積勝率折線圖，逐局資料見下方表格"></svg></div>
   </div>
   <div>
     <h2>勝負比例</h2>
     <p class="soft"><span class="dot W"></span>勝　<span class="dot L"></span>負　<span class="dot P"></span>平手</p>
     <div id="res"></div>
+    <p class="soft" style="margin-top:16px">提示模式分成兩類：整局都跟提示一樣是「跟隨提示」，有一次不同就是「偏離提示」。不用決定的局（例如直接 Blackjack）算跟隨。</p>
   </div>
 </section>
 <section>
-  <div class="top"><div><h2>歷史紀錄</h2><p class="soft" id="cnt"></p><p class="soft">時間（時:分:秒）是這局確定、寫入紀錄的那一刻。</p></div><button id="load">從 Notion 載入歷史紀錄</button></div>
-  <div id="scroll" tabindex="0"><table><thead><tr><th>局</th><th>時間</th><th>模式</th><th>玩家</th><th>莊家</th><th>結果</th><th>跟建議一致</th><th>Notion</th></tr></thead><tbody id="log"></tbody></table><p id="none"></p></div>
+  <div class="top"><div><h2>歷史紀錄</h2><p class="soft" id="cnt"></p><p class="soft">時間（時:分:秒）是這局確定、寫入紀錄的那一刻。<br>跟隨次數＝跟提示一樣的次數 / 決定次數：<span class="num W">全部跟隨</span>、<span class="num Y">部分跟隨</span>、<span class="num L">完全沒跟</span>、<span class="num N">0 / 0 不用決定</span>。</p></div><button id="load">從 Notion 載入歷史紀錄</button></div>
+  <div id="scroll" tabindex="0"><table><thead><tr><th>局</th><th>時間</th><th>模式</th><th>玩家</th><th>莊家</th><th>結果</th><th>跟隨次數</th><th>Notion</th></tr></thead><tbody id="log"></tbody></table><p id="none"></p></div>
 </section>
 </main>
 <script>
@@ -130,7 +131,7 @@ const val=h=>{const s=h.reduce((a,c)=>a+pt(c),0);return h.some(c=>c%13==0)&&s+10
 const PH={WAIT:'等待刷牌',DEAL:'發牌中',PLAYER:'輪到玩家',DEALER:'莊家補牌'},RES={W:'玩家贏',L:'莊家贏',P:'平手'};
 const WHY={'Dealer BUST':'莊家爆牌','Player BUST':'玩家爆牌','Higher total':'玩家點數較大','Dealer higher':'莊家點數較大','Same total':'點數相同','Both Blackjack':'雙方 Blackjack','Blackjack!':'Blackjack','Dealer Blackjack':'莊家 Blackjack'};
 const WARN={'DUPLICATE':'這張牌已經發過了','UNKNOWN':'這張牌沒有登錄過','NO READ':'沒讀到，請再刷一次','MENU OPEN':'選單開著，先關掉才能刷牌','NO STAND':'現在不能停牌','NO UNDO':'沒有可以復原的動作','IN ROUND':'這局打完才能換模式','FULL':'牌太多了','WAIT':'正在連 Wi-Fi，請等一下'};
-const MN=['','一般模式','提示模式'];
+const MN=['','一般模式','提示模式'],KN=['','一般模式','跟隨提示','偏離提示'],KS=[1,2,3];   // KN：畫圖用的三類
 let had={},last='',fails=0,first=true;
 
 function hand(id,h,key){
@@ -166,23 +167,23 @@ function render(g){
 /* ===== 每局紀錄：ESP32 這次的＋從 Notion 載入的 ===== */
 const GOLD='#d8a93c',BLUE='#63b3ea',UP=['未上傳','排隊中','上傳中','已存','沒存到'],pct=(a,b)=>b?Math.round(a/b*100)+'%':'—';
 let now=[],old=[],all=[],ver=null,hist='idle';
-function parse(l,up){const[v,id,t,n,m,p,d,r,why,same,dec]=l.split('|');return{id,t:+t,n:+n,m:+m,p:p.split(',').map(Number),d:d.split(',').map(Number),r,why,same:+same,dec:+dec,up}}
+function parse(l,up){const[v,id,t,n,m,p,d,r,why,same,dec]=l.split('|');return{id,t:+t,n:+n,m:+m,p:p.split(',').map(Number),d:d.split(',').map(Number),r,why,same:+same,dec:+dec,up,k:m==1?1:+same<+dec?3:2}}
 const cards=h=>h.map(c=>{const s=c/13|0,x=S[s]+'\uFE0E'+(R[c%13]=='T'?'10':R[c%13]);return s==1||s==2?`<span class="red">${x}</span>`:x}).join(' ')+`（${val(h)}）`;
 const when=t=>{if(!t)return'—';const d=new Date(t*1e3),z=x=>String(x).padStart(2,'0');return`${d.getMonth()+1}/${d.getDate()} ${z(d.getHours())}:${z(d.getMinutes())}:${z(d.getSeconds())}`};
 function merge(){
   const ids=new Set(now.map(x=>x.id)),seen=new Set();
   all=old.filter(x=>!ids.has(x.id)&&!seen.has(x.id)&&seen.add(x.id)).sort((a,b)=>a.t-b.t).concat(now);
-  const st=[1,2].map(m=>{const g=all.filter(x=>x.m==m),n=k=>g.filter(x=>x.r==k).length;return{n:g.length,W:n('W'),L:n('L'),P:n('P')}});
-  st.forEach((s,i)=>key[i].innerHTML=`<span class="m${i+1}"></span>${MN[i+1]}<b>${pct(s.W,s.W+s.L)}</b>`);
-  $('res').innerHTML=st.map((s,i)=>`<div class="res"><p><span><span class="m${i+1}"></span>${MN[i+1]}</span><span class="soft">${s.n?`${s.n} 局：<span class="num W">${s.W} 勝</span> <span class="num L">${s.L} 負</span> <span class="num P">${s.P} 平手</span>`:'還沒有紀錄'}</span></p>${s.n?`<div class="bar">${['W','L','P'].filter(k=>s[k]).map(k=>`<span class="${k}" style="flex:${s[k]} 0 0">${s[k]/s.n>.1?s[k]:''}</span>`).join('')}</div>`:''}</div>`).join('');
+  const st=KS.map(m=>{const g=all.filter(x=>x.k==m),n=k=>g.filter(x=>x.r==k).length;return{n:g.length,W:n('W'),L:n('L'),P:n('P')}});
+  st.forEach((s,i)=>key[i].innerHTML=`<span class="m${i+1}"></span>${KN[i+1]}<b>${pct(s.W,s.W+s.L)}</b>`);
+  $('res').innerHTML=st.map((s,i)=>`<div class="res"><p><span><span class="m${i+1}"></span>${KN[i+1]}</span><span class="soft">${s.n?`${s.n} 局：<span class="num W">${s.W} 勝</span> <span class="num L">${s.L} 負</span> <span class="num P">${s.P} 平手</span>`:'還沒有紀錄'}</span></p>${s.n?`<div class="bar">${['W','L','P'].filter(k=>s[k]).map(k=>`<span class="${k}" style="flex:${s[k]} 0 0">${s[k]/s.n>.1?s[k]:''}</span>`).join('')}</div>`:''}</div>`).join('');
   $('cnt').textContent=all.length?`共 ${all.length} 局${old.length?`，其中 ${all.length-now.length} 局從 Notion 載入`:''}`:'';
   $('none').textContent=all.length?'':'還沒有紀錄。玩完一局，按 YES 或刷下一局的牌就會出現在這裡。';
-  $('log').innerHTML=[...all].reverse().map(x=>`<tr><td>#${x.n}</td><td>${when(x.t)}</td><td><span class="m${x.m}"></span>${MN[x.m]}</td><td>${cards(x.p)}</td><td>${cards(x.d)}</td><td><span class="num ${x.r}">${{W:'勝',L:'負',P:'平手'}[x.r]}</span>，${WHY[x.why]||x.why}</td><td>${x.dec?x.same+' / '+x.dec:'不用決定'}</td><td${x.up==4?' class="red"':''}>${UP[x.up]}</td></tr>`).join('');
+  $('log').innerHTML=[...all].reverse().map(x=>`<tr><td>#${x.n}</td><td>${when(x.t)}</td><td><span class="m${x.k}"></span>${KN[x.k]}</td><td>${cards(x.p)}</td><td>${cards(x.d)}</td><td><span class="num ${x.r}">${{W:'勝',L:'負',P:'平手'}[x.r]}</span>，${WHY[x.why]||x.why}</td><td class="num ${!x.dec?'N':!x.same?'L':x.same<x.dec?'Y':'W'}">${x.same} / ${x.dec}</td><td${x.up==4?' class="red"':''}>${UP[x.up]}</td></tr>`).join('');
   drawChart();
 }
-// 按模式名稱開關那條線；兩條都關掉就全部重新打開。橫軸只看還開著的線
-const key=[...$('k1').children],on=[true,true];
-key.forEach((b,i)=>b.onclick=()=>{on[i]=!on[i];if(!on[0]&&!on[1])on.fill(true);key.forEach((k,j)=>k.setAttribute('aria-pressed',on[j]));drawChart()});
+// 按名稱開關那條線；全部關掉就全部重新打開。橫軸只看還開著的線
+const key=[...$('k1').children],on=[true,true,true];
+key.forEach((b,i)=>b.onclick=()=>{on[i]=!on[i];if(!on.includes(true))on.fill(true);key.forEach((k,j)=>k.setAttribute('aria-pressed',on[j]));drawChart()});
 let drawChart;
 function chart(id,get){
   const svg=$(id),tip=document.createElement('div');tip.className='tip';tip.hidden=true;svg.after(tip);
@@ -194,12 +195,12 @@ function chart(id,get){
     const len=xmax[1]-xmax[0],st=len<8?1:Math.ceil(len/30)*5;
     for(let x=Math.ceil(xmax[0]/st)*st;x<=xmax[1];x+=st)o+=`<text x="${X(x)}" y="${H-6}" text-anchor="middle">${x}</text>`;
     for(const s of series){if(!s.pts.length)continue;const e=s.pts.at(-1);
-      o+=`<polyline points="${s.pts.map(p=>X(p[0])+','+Y(p[1])).join(' ')}" fill="none" stroke="${s.c}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${X(e[0])}" cy="${Y(e[1])}" r="5" fill="${s.c}" stroke="#072519" stroke-width="2"/>`}
+      o+=`<polyline points="${s.pts.map(p=>X(p[0])+','+Y(p[1])).join(' ')}" fill="none" stroke="${s.c}" stroke-width="2.5"${s.k==3?' stroke-dasharray="7 5"':''} stroke-linejoin="round" stroke-linecap="round"/><circle cx="${X(e[0])}" cy="${Y(e[1])}" r="5" fill="${s.c}" stroke="#072519" stroke-width="2"/>`}
     tip.hidden=hover==null;
     if(hover!=null){
       const v=Math.round(Math.min(xmax[1],Math.max(xmax[0],xmax[0]+(hover-L)/(W-L-RT)*(xmax[1]-xmax[0]))));
       o+=`<line x1="${X(v)}" x2="${X(v)}" y1="${T}" y2="${H-B}" stroke="#b9cbbf"/>`;
-      tip.innerHTML=`${xname(v)}<br>`+series.map(s=>{const p=s.pts.find(q=>q[0]==v);return p?`<span class="m1" style="background:${s.c}"></span>${s.n} ${fmt(p[1],1)}`:''}).filter(Boolean).join('<br>');
+      tip.innerHTML=`${xname(v)}<br>`+series.map(s=>{const p=s.pts.find(q=>q[0]==v);return p?`<span class="m${s.k}"></span>${s.n} ${fmt(p[1],1)}`:''}).filter(Boolean).join('<br>');
       tip.style.left=Math.max(0,Math.min(W-tip.offsetWidth,X(v)+(X(v)>W/2?-tip.offsetWidth-12:12)))+'px';
     }
     svg.innerHTML=o;
@@ -209,8 +210,8 @@ function chart(id,get){
   const ro=new ResizeObserver(draw);ro.observe(svg);drawChart=draw;
 }
 chart('c1',()=>{
-  const line=m=>{let w=0,n=0;const pts=[];all.filter(x=>x.m==m).forEach((x,i)=>{if(x.r!='P')n++;if(x.r=='W')w++;if(n)pts.push([i+1,w/n*100])});return pts};
-  const series=[1,2].filter(m=>on[m-1]).map(m=>({n:MN[m],c:m==1?BLUE:GOLD,pts:line(m)}));
+  const line=m=>{let w=0,n=0;const pts=[];all.filter(x=>x.k==m).forEach((x,i)=>{if(x.r!='P')n++;if(x.r=='W')w++;if(n)pts.push([i+1,w/n*100])});return pts};
+  const series=KS.filter(k=>on[k-1]).map(k=>({k,n:KN[k],c:['',BLUE,GOLD,'#f6f1e3'][k],pts:line(k)}));
   return{series,lo:0,hi:100,ticks:[0,25,50,75,100],fmt:v=>Math.round(v)+'%',xname:v=>`第 ${v} 局`,xmax:[1,Math.max(2,...series.map(s=>s.pts.at(-1)?.[0]||0))]}});
 const NT={unset:['','Notion 沒有設定'],checking:['busy','正在連 Notion'],ok:['ok','已連上 Notion'],nonet:['bad','連不到 Notion（沒有外網？）'],badkey:['bad','Notion 金鑰不對'],noaccess:['bad','Notion 資料庫沒有分享給這個連線'],error:['bad','Notion 回應錯誤']};
 function notion(g){

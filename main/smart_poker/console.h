@@ -3,18 +3,22 @@
 #pragma once
 
 void printHelp() {
-  Serial.println("---- 指令（一行可以打好幾個，用空白隔開）----");
-#if defined(CARD_INPUT_RFID)
-  Serial.println("  實體牌：從發牌盒一張一張發，先過紅外線再到讀卡機，嗶一聲就是讀到了");
-  Serial.println("  紅外線：ir 看現在的數值、ir3800 把門檻改成 3800");
-#endif
+  Serial.print(CLI_LINE);
+  Serial.println("  指令（一行可以打好幾個，用空白隔開）");
+  Serial.print(CLI_LINE);
 #if defined(CARD_INPUT_SERIAL)
-  Serial.println("  打字：KS 5H TD AC（點數 A 2~9 T J Q K，T=10；花色 S♠ H♥ D♦ C♣）");
-  Serial.println("  隨機：r 抽一張、r4 連抽四張（開局）");
+  Serial.println("  牌面  KS 5H TD（T=10，花色 S♠ H♥ D♦ C♣）");
+  Serial.println("  隨機  r 抽一張   r4 連抽四張（開局）");
 #endif
-  Serial.println("  按鈕：yes 第 1 顆｜no 第 2 顆｜stats 第 3 顆｜menu 第 4 顆");
-  Serial.println("  直接指令：stand 停牌｜undo 復原｜mode 切換模式｜shuffle 洗牌｜reset 全部重來｜hint 建議開關｜sound 聲音開關｜status｜help");
-  Serial.println("  網路：wifi 看網址｜speed 看主迴圈有沒有變慢");
+  Serial.println("  按鈕  yes   no   stats   menu（第 1～4 顆）");
+  Serial.println("  牌局  stand 停牌   undo 復原   mode 切換模式");
+  Serial.println("        shuffle 洗牌   reset 全部重來");
+  Serial.println("  設定  hint 建議開關   sound 聲音開關");
+#if defined(CARD_INPUT_RFID)
+  Serial.println("        ir 看紅外線   ir3800 把門檻改成 3800");
+#endif
+  Serial.println("  查詢  status 牌局   wifi 網址   speed 速度   help");
+  Serial.print(CLI_LINE);
 }
 
 void handleToken(char* t) {
@@ -34,7 +38,7 @@ void handleToken(char* t) {
   else if (strcmp(t, "status") == 0) printState();
   else if (strcmp(t, "wifi") == 0) netPrint();
   else if (strcmp(t, "speed") == 0) speedPrint();
-  else if (strcmp(t, "help") == 0 || strcmp(t, "?") == 0) printHelp();
+  else if (strcmp(t, "help") == 0 || strcmp(t, "?") == 0) { cliGap(); printHelp(); }
   else if (!cardInputToken(t)) {
     Serial.printf("!! 看不懂「%s」，打 help 看指令\n", t);
     onCard(CARD_UNKNOWN);
