@@ -2,7 +2,7 @@
 // 接線（6×6 四腳輕觸開關，跨在麵包板中間溝槽上）：
 //   每顆按鈕「對角」兩隻腳：一隻接 GPIO，另一隻接 GND（不用電阻，用 ESP32 內建上拉）
 //   麵包板由左到右：第 1 顆 → GPIO32、第 2 顆 → GPIO25、第 3 顆 → GPIO26、第 4 顆 → GPIO27
-//   （功能還沒定，先叫 BTN1～BTN4）
+//   （測試時以 BTN1～BTN4 表示）
 //   OLED SDA→21、SCL→22、VCC→3V3、GND→GND
 //   有源蜂鳴器：+ → GPIO16、- → GND（保留貼紙降音量）；短按嗶 1 聲、長按 2 秒嗶 3 聲
 // 函式庫：Adafruit SSD1306、Adafruit GFX
@@ -73,7 +73,7 @@ BtnEvent updateButton(Button& b) {
     b.lastRaw = raw;
     b.changedAt = now;
   }
-  if (now - b.changedAt < DEBOUNCE_MS) return BTN_NONE;  // 還在彈跳，先不理
+  if (now - b.changedAt < DEBOUNCE_MS) return BTN_NONE;  // 還在彈跳，忽略
 
   if (raw != b.stable) {        // 穩定超過 30ms，才算真的改變
     b.stable = raw;

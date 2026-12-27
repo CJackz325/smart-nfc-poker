@@ -69,7 +69,7 @@ NFC 天線平常關著，紅外線碰到牌才打開，讀完、牌離開後再�
 |---|---|---|
 | ESP32 DevKit V1 | 主控板 | － |
 | RC522 | 讀 NFC 牌 | SDA 5、SCK 18、MOSI 23、MISO 19、RST 4 |
-| TCRT5000 | 偵測牌經過 | AO 35（DO 不接） |
+| TCRT5000 | 偵測牌經過 | AO 35（程式只用 AO） |
 | OLED 0.96 吋 SSD1306 | 顯示畫面 | SDA 21、SCL 22 |
 | 按鈕 ×4 | YES、NO、STATS、MENU | 32、25、26、27（另一腳接 GND） |
 | LED 紅綠燈模組 | 狀態燈 | 紅 13、黃 14、綠 33 |
@@ -98,7 +98,7 @@ NFC 天線平常關著，紅外線碰到牌才打開，讀完、牌離開後再�
 6. 上傳 `main/smart_poker/smart_poker.ino`。
 7. 需要看訊息時，序列埠監控視窗設 115200、Newline，打 `help` 看指令。
 
-`secrets.h` 已經寫在 `.gitignore`，**不要把它上傳到 GitHub**。Notion 的設定步驟、按鈕、燈號和序列埠指令見 [主程式說明](main/README.md)。
+`secrets.h` 已列入 `.gitignore`，不會上傳到 GitHub。Notion 的設定步驟、按鈕、燈號和序列埠指令見 [主程式說明](main/README.md)。
 
 ## 資料夾結構
 
@@ -107,14 +107,13 @@ smart-nfc-poker/
 ├─ main/
 │  ├─ smart_poker/      ★ 21 點主程式
 │  ├─ card_register/    52 張牌登錄與抽檢
-│  └─ blackjack_core/   舊的單檔版本，留著參考
+│  └─ blackjack_core/   早期的單檔版本
 ├─ tests/               各零件的測試程式（按鈕、LED、蜂鳴器、OLED、RC522、紅外線）
-└─ docs/                README 圖片、學校電腦開發流程
+└─ docs/                README 圖片
 ```
 
-- [主程式說明](main/README.md)：模組分工、操作細節、Notion 設定
-- [在學校電腦上開發](docs/school-computer.md)
+各模組分工、操作細節和 Notion 設定見[主程式說明](main/README.md)。
 
 ## 製作說明
 
-硬體設計、組裝和實機測試由作者完成，程式由作者提出需求、使用 AI（Claude）協助撰寫。
+本專案全程使用 AI（Claude）協助，包含程式、網頁、接線圖和說明文件。需求規劃、硬體組裝和實機測試由作者完成。

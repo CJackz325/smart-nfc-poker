@@ -41,7 +41,7 @@ bool screenCard() {
     pickOnline = false;
     startGame(1);
   }
-  askReconnect = false;           // 直接刷下一局 = 先不理斷線
+  askReconnect = false;           // 直接刷下一局 = 略過斷線詢問
   return true;
 }
 

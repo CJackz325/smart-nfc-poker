@@ -1,4 +1,4 @@
-// OLED 接線測試：顯示 Hello Jack!（2026-12-18 測試成功）
+// OLED 接線測試：顯示 Hello Jack!
 // 接線：GND-GND、VCC-3V3、SCL-GPIO22、SDA-GPIO21
 #include <Wire.h>
 #include <Adafruit_GFX.h>
