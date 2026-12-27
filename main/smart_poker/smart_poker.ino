@@ -9,6 +9,8 @@
 //   display.h           OLED 畫面
 //   card_input.h        刷牌輸入：card_detect.h（紅外線＋NFC，主要）＋card_input_serial.h（打字，備用）
 //   card_store.h、card_table.h  52 張牌的 UID 對照表（跟 card_register 裡的一樣）
+//   net.h               Wi-Fi 連線、備用熱點（帳號密碼在 secrets.h，範本是 secrets.example.h）
+//   web.h、web_page.h   網頁伺服器、即時牌局網頁
 //   buttons.h           按鈕防彈跳、短按／長按
 //   actions.h           動作：刷牌、停牌、復原、切換、洗牌
 //   menu.h              選單、YES／NO
@@ -21,12 +23,14 @@
 #include "game.h"
 #include "counting.h"
 #include "feedback.h"
+#include "net.h"
 #include "display.h"
 #include "card_input.h"
 #include "buttons.h"
 #include "actions.h"
 #include "menu.h"
 #include "console.h"
+#include "web.h"
 
 // 按鈕功能（麵包板由左到右第 1～4 顆）
 //   第 1 顆 GPIO32 YES  ：短按 停牌；選單裡＝確認
@@ -59,6 +63,7 @@ void setup() {
   printHelp();
   resetAll();
   changed();
+  webBegin();
 }
 
 void loop() {
@@ -69,4 +74,5 @@ void loop() {
   updateBuzzer();
   updateLeds();
   displayUpdate();
+  webPublish();
 }

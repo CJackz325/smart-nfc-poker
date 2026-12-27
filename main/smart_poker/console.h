@@ -14,6 +14,7 @@ void printHelp() {
 #endif
   Serial.println("  按鈕：yes 確認/停牌｜no 取消/復原｜stats 切換畫面｜menu 選單");
   Serial.println("  直接指令：stand 停牌｜undo 復原｜mode 切換模式｜shuffle 洗牌｜reset 全部重來｜hint 建議開關｜sound 聲音開關｜status｜help");
+  Serial.println("  網路：wifi 看網址｜reconnect 重新連 Wi-Fi");
 }
 
 void handleToken(char* t) {
@@ -31,6 +32,8 @@ void handleToken(char* t) {
   else if (strcmp(t, "yes") == 0 || strcmp(t, "y") == 0) onYes();
   else if (strcmp(t, "no") == 0 || strcmp(t, "n") == 0) onNo();
   else if (strcmp(t, "status") == 0) printState();
+  else if (strcmp(t, "wifi") == 0) netPrint();
+  else if (strcmp(t, "reconnect") == 0) netReconnect();
   else if (strcmp(t, "help") == 0 || strcmp(t, "?") == 0) printHelp();
   else if (!cardInputToken(t)) {
     Serial.printf("!! 看不懂「%s」，打 help 看指令\n", t);

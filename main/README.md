@@ -20,6 +20,10 @@ main/smart_poker/
 ├─ card_input_serial.h    備用：序列埠打牌面或隨機
 ├─ card_store.h           UID 對照表的讀取、查詢（從 card_register 複製）
 ├─ card_table.h           52 張牌的 UID 備份（從 card_register 複製）
+├─ net.h                  Wi-Fi 連線、備用熱點
+├─ secrets.example.h      Wi-Fi 帳號密碼的範本，複製成 secrets.h 再填
+├─ web.h                  網頁伺服器：把牌局變成 JSON 給網頁
+├─ web_page.h             網頁內容（HTML、CSS、JavaScript）
 ├─ buttons.h              按鈕防彈跳、短按／長按（1200ms）
 ├─ actions.h              動作：刷牌、停牌、復原、切換、洗牌
 ├─ menu.h                 選單、YES／NO
@@ -38,6 +42,20 @@ main/smart_poker/
 - 同一張重複刷會警告 `DUPLICATE`，要洗牌（選單 Shuffle deck）後才能再用；沒登錄過的卡警告 `UNKNOWN`，序列埠會印出它的 UID。
 - UID 對照表優先用板子裡（NVS）登錄的；沒有滿 52 張就用 `card_table.h` 的備份，所以換板子不用重新登錄。用 `card_register` 改過牌的話，記得把 `export` 的結果更新到兩個資料夾的 `card_table.h`。
 - 找不到 RC522 時會自動重試，這段時間序列埠照常能用。
+
+## 網頁（即時牌局）
+
+網頁只顯示，不能操作牌局。資料直接來自 ESP32，不需要外網。
+
+1. 把 `secrets.example.h` 複製成 `secrets.h`（同一個資料夾），填 Wi-Fi 名稱和密碼，再上傳。`secrets.h` 不會進 GitHub，每台電腦要自己放一份；公用電腦用完要刪掉。
+2. 開機後看序列埠，或 OLED 的選單 → Wi-Fi，會顯示網址。
+3. 電腦連**同一個 Wi-Fi**，瀏覽器打那個網址，例如 `http://192.168.137.123`。也可以試 `http://smart-poker.local`。
+
+- ESP32 只能連 2.4GHz。`secrets.h` 可以填好幾個 Wi-Fi，會依序試，每個最多 12 秒。
+- 都連不上（或沒有 `secrets.h`）時，ESP32 自己開熱點 `SmartPoker`，密碼 `poker2121`，網頁是 `http://192.168.4.1`。
+- 開成熱點後不會自動換回來，要在選單的 Wi-Fi 頁按 YES 重新連線。
+- 網頁跟 OLED 看到的一樣：暗牌翻開前不會送出去，模式一不顯示算牌和建議。
+- 網路在 ESP32 的另一個核心跑，網路慢不會卡住刷牌和按鈕。
 
 ## 洗牌提醒
 
@@ -62,6 +80,7 @@ OLED 底部的按鈕提示也是四格，跟實體按鈕對齊：√ 確認、x 
 | Shuffle deck | 再按一次 YES 確認 → 洗牌：整副牌紀錄清除、Hi-Lo 重算；戰績和局數保留 |
 | Reset all | 再按一次 YES 確認 → 全部重來：洗牌＋戰績、局數歸零（跟重新開機一樣） |
 | Sound | 聲音開／關 |
+| Wi-Fi | 看要連哪個 Wi-Fi、網址；再按一次 YES 重新連線（這頁 60 秒才自動關） |
 
 按鈕對應在 `smart_poker.ino` 的 `handleButtons()`，選單在 `menu.h`。
 
@@ -83,6 +102,7 @@ OLED 底部的按鈕提示也是四格，跟實體按鈕對齊：√ 確認、x 
 | `stand`、`undo`、`mode`、`shuffle`、`reset`、`hint`、`sound` | 直接做，不用進選單 |
 | `ir`、`ir3800` | 看紅外線現在的數值；把門檻暫時改成 3800（重開機恢復） |
 | `status` | 印出目前狀態 |
+| `wifi`、`reconnect` | 看網址；重新連 Wi-Fi |
 | `help` | 說明 |
 
 好幾張牌一起打時，每張間隔 0.35 秒才送出，像真的一張一張發。
