@@ -22,6 +22,11 @@ bool holeShown;                 // 莊家暗牌翻開了沒
 Phase phase;
 Outcome outcome;
 const char* reason = "";        // 結算原因，例如 "Dealer BUST"
+bool confirmed = false;         // 這局的結果確定了（已經留下紀錄），不能再復原
+int decTotal = 0, decSame = 0;  // 玩家這局做了幾次決定、幾次跟建議一樣
+
+const char* advice();           // 在 counting.h
+void roundSaved();              // 在 records.h：留下這局的紀錄
 
 // 整副牌（洗牌後）已結束的局
 bool shoeUsed[52];              // 之前的局發過的牌
@@ -89,7 +94,12 @@ void replay() {
   phase = PH_WAIT;
   outcome = OUT_NO_RESULT;
   reason = "";
+  decTotal = decSame = 0;
   for (int i = 0; i < eventN; i++) {
+    if (phase == PH_PLAYER) {   // 要牌或停牌之前，先看建議是什麼
+      decTotal++;
+      if ((strcmp(advice(), "HIT") == 0) == (events[i] != STAND_EVENT)) decSame++;
+    }
     if (events[i] == STAND_EVENT) doStand();
     else applyCard(events[i]);
   }
@@ -118,13 +128,23 @@ int totalWins() { return wins + isWin(); }
 int totalLosses() { return losses + isLose(); }
 int totalPushes() { return pushes + isPush(); }
 
+// 確定這局的結果（按 YES、刷下一局、洗牌、換模式都算），只會留一次紀錄
+bool confirmRound() {
+  if (phase != PH_RESULT || confirmed) return false;
+  confirmed = true;
+  roundSaved();
+  return true;
+}
+
 // 把結束的局存進整副牌紀錄，開新局
 void commitRound() {
+  confirmRound();
   for (int i = 0; i < eventN; i++) if (events[i] >= 0) shoeUsed[events[i]] = true;
   wins = totalWins();
   losses = totalLosses();
   pushes = totalPushes();
   roundsDone++;
+  confirmed = false;
   eventN = 0;
   replay();
 }
@@ -143,8 +163,6 @@ void resetShoe() {
 
 // 全部重來：洗牌＋戰績、局數歸零（跟重新開機一樣）
 void resetAll() {
-  eventN = 0;
-  replay();
   resetShoe();
   wins = losses = pushes = 0;
   roundsDone = 0;
@@ -167,7 +185,7 @@ bool gameStand() {
 }
 
 bool gameUndo() {
-  if (eventN == 0) return false;  // 新局開始後不能復原到上一局
+  if (eventN == 0 || confirmed) return false;  // 新局開始後、結果確定後都不能復原
   eventN--;
   replay();
   return true;

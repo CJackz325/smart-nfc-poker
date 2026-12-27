@@ -1,6 +1,8 @@
 // actions.h：所有「動作」（按鈕、序列埠、刷牌共用），每個動作做完會更新燈號、畫面、序列埠
 #pragma once
 
+bool screenCard();   // 在 screens.h
+
 // ---------- 序列埠印出目前狀態 ----------
 void serialHand(const char* label, const int* cards, int n, bool hideHole) {
   Serial.print(label);
@@ -61,8 +63,9 @@ void changed() {
 void onCard(int id) {
   if (id == CARD_NONE) return;
   ledInput();
-  if (menuOpen) { warn("MENU OPEN", "Close menu first"); return; }
   if (id == CARD_UNKNOWN) { warn("UNKNOWN", "Not a card"); return; }
+  if (!screenCard()) return;
+  if (menuOpen) { warn("MENU OPEN", "Close menu first"); return; }
   if (!cardInShoe(id)) { warn("DUPLICATE", "Card already dealt"); return; }
   if (!gameAddCard(id)) { warn("FULL", "Too many cards"); return; }
   beepCard();
@@ -77,7 +80,17 @@ void onStand() {
   changed();
 }
 
+// 結算後按 YES：確定結果，留下紀錄並上傳
+void onConfirm() {
+  if (!confirmRound()) return;
+  beepCard();
+  ledOk();
+  Serial.println("<< 確定結果");
+  dirty = true;
+}
+
 void onUndo() {
+  if (confirmed) { warn("NO UNDO", "Round is saved"); return; }
   if (!gameUndo()) { warn("NO UNDO", "Nothing to undo"); return; }
   Serial.println("<< 復原上一步");
   changed();
@@ -90,6 +103,7 @@ void onView() {
 
 void onMode() {
   if (!betweenRounds()) { warn("IN ROUND", "Finish round first"); return; }
+  confirmRound();       // 剛結算的局先用原本的模式記下來
   mode = (mode == 1) ? 2 : 1;
   Serial.printf("<< 切換到模式 %d\n", mode);
   changed();

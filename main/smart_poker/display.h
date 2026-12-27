@@ -10,11 +10,17 @@ bool statsView = false;   // false = 主畫面，true = 統計畫面
 bool showHint = true;     // 模式二要不要顯示爆牌機率＋建議（STATS 長按切換）
 
 // 選單（邏輯在 menu.h，這裡只負責畫）
-enum MenuItem { MI_MODE, MI_SHUFFLE, MI_RESET, MI_SOUND, MI_WIFI, MI_COUNT };
+enum MenuItem { MI_MODE, MI_SHUFFLE, MI_SOUND, MI_WIFI, MI_RESET, MI_COUNT };
 bool menuOpen = false;
 int menuIdx = 0;
 bool menuConfirm = false; // 正在問「確定嗎？YES/NO」；Wi-Fi 則是打開網址頁
 bool dirty = true;        // 需要重畫
+
+// 現在在哪一頁（切換的邏輯在 screens.h）
+enum Screen { SC_TITLE, SC_SELECT, SC_CONNECT, SC_GAME };
+Screen screen = SC_TITLE;
+bool pickOnline = true;    // 選擇頁：線上／離線
+bool askReconnect = false; // 正在問「要不要重新連 Wi-Fi」
 
 // 警告訊息（顯示 WARN_SHOW_MS）
 const char* warnTitle = nullptr;
@@ -78,7 +84,8 @@ void printCenter(int y, const char* text, int size = 1) {
 const char SYM_OK = 1;             // 打勾（自己畫，CP437 的 √ 像根號）
 const char SYM_CLOSE = 2;          // 叉叉（自己畫，跟打勾一樣大）
 const char SYM_BACK = 27;          // ←
-const char SYM_NEXT = 25;          // ↓
+const char SYM_DOWN = 25;          // ↓
+const char SYM_UP = 24;            // ↑
 void oledFooter(char yes, char no, char stats, char menu) {
   display.drawLine(0, 52, 127, 52, SSD1306_WHITE);
   char syms[4] = { yes, no, stats, menu };
@@ -126,7 +133,7 @@ void drawMain() {
 
   if (phase == PH_WAIT) {
     display.setCursor(4, 20);
-    display.print(mode == 1 ? "Mode 1: Dealer view" : "Mode 2: Player view");
+    display.print(mode == 1 ? "Mode 1: Normal" : "Mode 2: With hints");
     display.setCursor(4, 34);
     display.print("Deal a card to start");
     if (mode == 2) oledCount(46);
@@ -181,18 +188,74 @@ void drawStats() {
   display.printf("Cards left: %d", cardsLeft());
 }
 
-// Wi-Fi 頁：另一台電腦要連哪個 Wi-Fi、網址打什麼
+// Wi-Fi 頁：現在連哪個 Wi-Fi、另一台電腦的網址打什麼
 void drawWifi() {
   oledHeader("< WI-FI", false);
-  display.setCursor(0, 13);
-  display.printf("%s %.14s", netState == NET_HOTSPOT ? "Join:" : "WiFi:", netSsid);
-  display.setCursor(0, 23);
-  if (netState == NET_HOTSPOT) display.printf("Pass: %s", HOTSPOT_PASS);
-  else display.print(netState == NET_JOINED ? "Connected" : "Connecting...");
-  display.setCursor(0, 33);
-  display.print(netIp);
-  display.setCursor(0, 43);
-  display.print("YES = reconnect");
+  if (netState == NET_JOINED) {
+    display.setCursor(0, 13);
+    display.printf("WiFi: %.14s", netSsid);
+    display.setCursor(0, 26);
+    display.print(netIp);
+  } else {
+    printCenter(20, netState == NET_LOST ? "Disconnected" : "Offline");
+  }
+  printCenter(40, netState == NET_JOINED ? "YES = reconnect" : "YES = connect");
+  oledFooter(SYM_OK, SYM_BACK, 0, 0);
+}
+
+// ---------- 開機到開始玩 ----------
+const unsigned long PRESS_BLINK_MS = 600;
+bool pressShown() { return (millis() / PRESS_BLINK_MS) % 3 != 2; }   // 亮久一點、暗一下
+
+void drawTitle() {
+  display.drawRect(0, 0, 128, 64, SSD1306_WHITE);
+  printCenter(7, "SMART", 2);
+  printCenter(26, "POKER", 2);
+  for (int i = 0; i < 4; i++) {        // 兩邊各兩個花色
+    display.setCursor(i < 2 ? 13 : 109, i % 2 ? 30 : 11);
+    display.write(SUIT_CP437[i]);
+  }
+  if (pressShown()) printCenter(50, "Press any button");
+}
+
+// 底部三格文字，對齊第 1～3 顆按鈕
+void drawSelect() {
+  oledHeader("SELECT MODE", false);
+  display.setCursor(4, 14);
+  display.print("1: Normal");
+  display.setCursor(4, 25);
+  display.print("2: With hints");
+  display.setCursor(4, 39);
+  display.printf("Net: %s", pickOnline ? "ONLINE" : "OFFLINE");
+  oledFooter(0, 0, 0, 0);
+  const char* lbl[3] = { "M1", "M2", "NET" };
+  for (int i = 0; i < 3; i++) {
+    display.setCursor(32 * i + 16 - 3 * strlen(lbl[i]), 56);
+    display.print(lbl[i]);
+  }
+}
+
+void drawConnect() {
+  oledHeader("WI-FI", false);
+  if (netState == NET_FAILED) {
+    printCenter(18, "Can't connect");
+    printCenter(33, "Try again?");
+    oledFooter(SYM_OK, SYM_BACK, 0, 0);
+    return;
+  }
+  char line[24];
+  snprintf(line, sizeof(line), "Connecting%s", DOTS[dealDots()]);
+  display.setCursor(31, 18);
+  display.print(line);
+  snprintf(line, sizeof(line), "%.20s", netSsid);
+  printCenter(33, line);
+  oledFooter(0, SYM_BACK, 0, 0);
+}
+
+void drawReconnect() {
+  oledHeader("! WI-FI LOST", false);
+  printCenter(20, "Reconnect", 2);
+  printCenter(40, "Wi-Fi?");
   oledFooter(SYM_OK, SYM_BACK, 0, 0);
 }
 
@@ -215,7 +278,7 @@ void drawMenu() {
       case MI_SHUFFLE: snprintf(item, sizeof(item), "Shuffle deck"); break;
       case MI_RESET: snprintf(item, sizeof(item), "Reset all"); break;
       case MI_SOUND: snprintf(item, sizeof(item), "Sound: %s", soundOn ? "ON" : "OFF"); break;
-      default: snprintf(item, sizeof(item), "Wi-Fi: %s", netState == NET_JOINED ? "OK" : netState == NET_HOTSPOT ? "Hotspot" : "..."); break;
+      default: snprintf(item, sizeof(item), "Wi-Fi: %s", netState == NET_JOINED ? "ON" : netState == NET_LOST ? "LOST" : "OFF"); break;
     }
     const int X = 14;   // 選項往內縮，左邊留給 >
     if (i == menuIdx) {
@@ -228,7 +291,7 @@ void drawMenu() {
     display.print(item);
     display.setTextColor(SSD1306_WHITE);
   }
-  oledFooter(SYM_OK, SYM_CLOSE, 0, SYM_NEXT);
+  oledFooter(SYM_OK, SYM_CLOSE, SYM_DOWN, SYM_UP);
 }
 
 void drawScreen() {
@@ -236,13 +299,21 @@ void drawScreen() {
   display.setTextSize(1);
   display.setTextColor(SSD1306_WHITE);
   if (warnTitle) {
-    oledHeader("! WARNING");
+    oledHeader("! WARNING", screen == SC_GAME);
     display.setTextSize(2);
     display.setCursor(4, 20);
     display.print(warnTitle);
     display.setTextSize(1);
     display.setCursor(4, 46);
     display.print(warnText);
+  } else if (screen == SC_TITLE) {
+    drawTitle();
+  } else if (screen == SC_SELECT) {
+    drawSelect();
+  } else if (screen == SC_CONNECT) {
+    drawConnect();
+  } else if (askReconnect) {
+    drawReconnect();
   } else if (menuOpen) {
     drawMenu();
   } else if (statsView) {
@@ -265,12 +336,15 @@ void displayUpdate() {
   unsigned long now = millis();
   if (warnTitle && (long)(now - warnUntil) >= 0) { warnTitle = nullptr; dirty = true; }
   static int lastDots = -1;
-  if (phase == PH_DEALING && !statsView && !menuOpen && !warnTitle && dealDots() != lastDots) {
+  bool dots = screen == SC_CONNECT || (screen == SC_GAME && phase == PH_DEALING);
+  if (dots && !statsView && !menuOpen && !warnTitle && dealDots() != lastDots) {
     lastDots = dealDots();
     dirty = true;
   }
   static int lastNet = 0;
-  if (menuOpen && netSeq != lastNet) { lastNet = netSeq; dirty = true; }   // Wi-Fi 狀態變了
+  if (netSeq != lastNet) { lastNet = netSeq; dirty = true; }   // Wi-Fi 狀態變了
+  static bool lastPress = false;
+  if (screen == SC_TITLE && pressShown() != lastPress) { lastPress = !lastPress; dirty = true; }
   static bool lastShuffleLine = false;
   if (showShuffleLine() != lastShuffleLine) {
     lastShuffleLine = !lastShuffleLine;

@@ -1,11 +1,12 @@
 // menu.h：選單＋YES／NO 按鈕的意思
 //
-// MENU 短按：打開選單；選單裡換下一個選項
-// YES：選單裡＝執行／確認；平常＝停牌（只有玩家回合能停牌）
+// MENU：打開選單；選單裡＝往上；STATS：選單裡＝往下
+// YES：選單裡＝執行／確認；玩家回合＝停牌；結算後＝確定結果（之後不能復原）
 // NO ：選單裡＝返回／離開；平常＝復原上一步
+// 四顆按鈕怎麼分配在 screens.h 的 pressButton()
 // 選單選項：Mode（切換模式 1/2）、Shuffle deck（洗牌，要再按 YES 確認）、
-//           Reset all（戰績、局數歸零，要再按 YES 確認）、Sound（聲音開關）、
-//           Wi-Fi（看網址，再按 YES 重新連線）
+//           Sound（聲音開關）、Wi-Fi（看網址，再按 YES 連線）、
+//           Reset all（戰績、局數歸零、回標題頁，要再按 YES 確認）
 #pragma once
 
 const unsigned long MENU_TIMEOUT_MS = 15000;  // 選單放著不動 15 秒自動關掉
@@ -20,19 +21,23 @@ void menuClose() {
 
 void onMenu() {
   menuTouchedAt = millis();
-  if (!menuOpen) {
-    menuOpen = true;
-    menuIdx = 0;
-    menuConfirm = false;
-  } else if (!menuConfirm) {
-    menuIdx = (menuIdx + 1) % MI_COUNT;
-  }
+  menuOpen = true;
+  menuIdx = 0;
+  menuConfirm = false;
+  beepClick();
+  dirty = true;
+}
+
+void menuMove(int step) {   // +1 往下、-1 往上，到底會繞回去
+  if (menuConfirm) return;
+  menuTouchedAt = millis();
+  menuIdx = (menuIdx + step + MI_COUNT) % MI_COUNT;
   beepClick();
   dirty = true;
 }
 
 void onYes() {
-  if (!menuOpen) { onStand(); return; }
+  if (!menuOpen) { if (phase == PH_RESULT) onConfirm(); else onStand(); return; }
   menuTouchedAt = millis();
   switch (menuIdx) {
     case MI_MODE:
@@ -41,8 +46,8 @@ void onYes() {
     case MI_SOUND:
       onSound();
       break;
-    case MI_WIFI:
-      if (menuConfirm) netReconnect(); else menuConfirm = true;
+    case MI_WIFI:           // 在 Wi-Fi 頁再按 YES 會去連線頁（screens.h）
+      menuConfirm = true;
       beepClick();
       break;
     case MI_SHUFFLE:

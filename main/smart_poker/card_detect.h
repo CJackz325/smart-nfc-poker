@@ -38,6 +38,7 @@ int irOn = IR_ON;                           // 門檻（可用序列埠暫時改
 int irValue = 0;                            // 強度＝4095 - AO，越近越大
 bool irBlocked = false;                     // 紅外線前面有沒有牌
 unsigned long irOnAt = 0, irOffAt = 0, irHighAt = 0;
+int readTries = 0;                          // 這張牌試了幾次才讀到（看讀卡順不順）
 
 // ---------- 紅外線 ----------
 // 回傳 true = 牌「剛剛」擋住紅外線
@@ -49,6 +50,7 @@ bool irUpdate() {
     if (irBlocked) return false;
     irBlocked = true;
     irOnAt = now;
+    readTries = 0;
     return true;
   }
   if (!irBlocked) return false;
@@ -89,6 +91,7 @@ bool rfidBusy() {
 int rfidRead() {
   static CardUid lastUid = {};
   // 已經讀過、休眠中的牌不會回應，所以只會讀到新的
+  readTries++;
   if (!rfid.PICC_IsNewCardPresent() || !rfid.PICC_ReadCardSerial()) return CARD_NONE;
   CardUid u = {};
   u.size = min((int)rfid.uid.size, UID_MAX);
@@ -101,6 +104,7 @@ int rfidRead() {
   lastUid = u;
   seenAt = now;
   if (repeat) return CARD_NONE;
+  Serial.printf("  讀卡 %lu ms，試了 %d 次\n", now - irOnAt, readTries);
 
   int id = cardStoreFind(u.bytes, u.size);
   if (id >= 0) return id;
