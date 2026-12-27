@@ -109,18 +109,18 @@ th,td{padding:9px 14px;border-bottom:1px solid var(--line);white-space:nowrap}td
     <h2>累積勝率比較</h2>
     <p class="soft">勝率＝勝 ÷（勝＋負），平手不算。橫軸是該類玩到第幾局。<br>按名稱可以顯示或隱藏那條線。</p>
     <div class="key" id="k1"><button aria-pressed="true"></button><button aria-pressed="true"></button><button aria-pressed="true"></button></div>
-    <div class="plot"><svg id="c1" role="img" aria-label="一般模式、提示照做、提示沒照做的累積勝率折線圖，逐局資料見下方表格"></svg></div>
+    <div class="plot"><svg id="c1" role="img" aria-label="一般模式、跟隨提示、偏離提示的累積勝率折線圖，逐局資料見下方表格"></svg></div>
   </div>
   <div>
     <h2>勝負比例</h2>
     <p class="soft"><span class="dot W"></span>勝　<span class="dot L"></span>負　<span class="dot P"></span>平手</p>
     <div id="res"></div>
-    <p class="soft" style="margin-top:16px">「照做」是整局每次決定都跟提示一樣，有一次不同就算「沒照做」。不用決定的局（例如直接 Blackjack）算照做。</p>
+    <p class="soft" style="margin-top:16px">提示模式分成兩類：整局都跟提示一樣是「跟隨提示」，有一次不同就是「偏離提示」。不用決定的局（例如直接 Blackjack）算跟隨。</p>
   </div>
 </section>
 <section>
   <div class="top"><div><h2>歷史紀錄</h2><p class="soft" id="cnt"></p><p class="soft">時間（時:分:秒）是這局確定、寫入紀錄的那一刻。</p></div><button id="load">從 Notion 載入歷史紀錄</button></div>
-  <div id="scroll" tabindex="0"><table><thead><tr><th>局</th><th>時間</th><th>模式</th><th>玩家</th><th>莊家</th><th>結果</th><th>跟建議一致</th><th>Notion</th></tr></thead><tbody id="log"></tbody></table><p id="none"></p></div>
+  <div id="scroll" tabindex="0"><table><thead><tr><th>局</th><th>時間</th><th>模式</th><th>玩家</th><th>莊家</th><th>結果</th><th>跟隨次數</th><th>Notion</th></tr></thead><tbody id="log"></tbody></table><p id="none"></p></div>
 </section>
 </main>
 <script>
@@ -131,7 +131,7 @@ const val=h=>{const s=h.reduce((a,c)=>a+pt(c),0);return h.some(c=>c%13==0)&&s+10
 const PH={WAIT:'等待刷牌',DEAL:'發牌中',PLAYER:'輪到玩家',DEALER:'莊家補牌'},RES={W:'玩家贏',L:'莊家贏',P:'平手'};
 const WHY={'Dealer BUST':'莊家爆牌','Player BUST':'玩家爆牌','Higher total':'玩家點數較大','Dealer higher':'莊家點數較大','Same total':'點數相同','Both Blackjack':'雙方 Blackjack','Blackjack!':'Blackjack','Dealer Blackjack':'莊家 Blackjack'};
 const WARN={'DUPLICATE':'這張牌已經發過了','UNKNOWN':'這張牌沒有登錄過','NO READ':'沒讀到，請再刷一次','MENU OPEN':'選單開著，先關掉才能刷牌','NO STAND':'現在不能停牌','NO UNDO':'沒有可以復原的動作','IN ROUND':'這局打完才能換模式','FULL':'牌太多了','WAIT':'正在連 Wi-Fi，請等一下'};
-const MN=['','一般模式','提示模式'],KN=['','一般模式','提示・照做','提示・沒照做'],KS=[1,2,3];   // KN：畫圖用的三類
+const MN=['','一般模式','提示模式'],KN=['','一般模式','跟隨提示','偏離提示'],KS=[1,2,3];   // KN：畫圖用的三類
 let had={},last='',fails=0,first=true;
 
 function hand(id,h,key){
