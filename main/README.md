@@ -47,7 +47,7 @@ main/smart_poker/
 - 只把牌放在 RC522 上不會讀，一定要先碰紅外線。紅外線門檻在 `config.h` 的 `IR_ON`（預設 3800，沒有牌時約 2200）。
 - 發牌順序：玩家 → 莊家明牌 → 玩家 → 莊家暗牌，之後補牌也是刷一張算一張。
 - 同一張重複刷會警告 `DUPLICATE`，要洗牌（選單 Shuffle deck）後才能再用；沒登錄過的卡警告 `UNKNOWN`，序列埠會印出它的 UID。
-- UID 對照表優先用板子裡（NVS）登錄的；沒有滿 52 張就用 `card_table.h` 的備份，所以換板子不用重新登錄。用 `card_register` 改過牌之後，要把 `export` 的結果更新到兩個資料夾的 `card_table.h`。
+- UID 對照表優先用板子裡（NVS）登錄的；沒有滿 52 張就用 `card_table.h` 的備份，所以換板子不用重新登錄。用 `card_register` 改過牌的話，記得把 `export` 的結果更新到兩個資料夾的 `card_table.h`。
 - 找不到 RC522 時會自動重試，這段時間序列埠照常能用。
 
 ## 開機到開始玩

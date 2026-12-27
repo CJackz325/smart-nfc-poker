@@ -93,7 +93,7 @@ NFC 天線平常關著，紅外線碰到牌才打開，讀完、牌離開後再�
    | MFRC522（作者 GithubCommunity） | RC522 讀卡 |
 
 3. 開發板選 **ESP32 Dev Module** 或 **DOIT ESP32 DEVKIT V1**。
-4. 第一次使用，先上傳 `main/card_register/card_register.ino`，把自己的 52 張牌依序刷過一次。
+4. 第一次使用，先上傳 `main/card_register/card_register.ino`，把自己的 52 張牌依序刷過一次。完成後在序列埠輸入 `export`，把印出的對照表貼進 `main/smart_poker/card_table.h`。
 5. 要用網頁或 Notion 的話，把 `main/smart_poker/secrets.example.h` 複製成同資料夾的 `secrets.h`，填自己的 Wi-Fi（只支援 2.4GHz）和 Notion 金鑰。沒有這個檔案也能玩離線。
 6. 上傳 `main/smart_poker/smart_poker.ino`。
 7. 需要看訊息時，序列埠監控視窗設 115200、Newline，打 `help` 看指令。
