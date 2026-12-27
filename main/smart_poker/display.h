@@ -34,7 +34,8 @@ void warn(const char* title, const char* text) {
   beepWarn();
   ledError();
   dirty = true;
-  Serial.printf("!! %s：%s\n", title, text);
+  Serial.printf("!! %s：%s%s\n", title, text, readInfo);
+  readInfo[0] = 0;
 }
 
 // ---------- 畫面元件 ----------

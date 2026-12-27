@@ -4,15 +4,17 @@
 bool screenCard();   // 在 screens.h
 
 // ---------- 序列埠印出目前狀態 ----------
-void serialHand(const char* label, const int* cards, int n, bool hideHole) {
-  Serial.print(label);
+// 一手牌一行：點數在前面，牌在後面，兩家才會對齊
+void cliHand(JsonBuf& o, const char* label, const int* cards, int n, bool hideHole) {
+  char total[8] = "--";
+  if (n >= 2 && hideHole) snprintf(total, sizeof(total), "%d+?", pointOf(cards[0]) == 1 ? 11 : pointOf(cards[0]));
+  else if (n > 0) snprintf(total, sizeof(total), "%d", handValue(cards, n, nullptr));
+  o.add("  %s  %-5s ", label, total);
   for (int i = 0; i < n; i++) {
-    if (hideHole && i == 1) Serial.print("?? ");
-    else Serial.printf("%c%s ", RANK_CHAR[rankOf(cards[i])], SUIT_UTF8[suitOf(cards[i])]);
+    if (hideHole && i == 1) o.add(" ??");
+    else o.add(" %c%s", RANK_CHAR[rankOf(cards[i])], SUIT_UTF8[suitOf(cards[i])]);
   }
-  if (n == 0) return;
-  if (hideHole && n >= 2) Serial.printf("= %d+?", pointOf(cards[0]) == 1 ? 11 : pointOf(cards[0]));
-  else Serial.printf("= %d", handValue(cards, n, nullptr));
+  o.add("\n");
 }
 
 const char* outcomeText() {
@@ -25,20 +27,26 @@ const char* outcomeText() {
   }
 }
 
-void printState() {
-  Serial.printf("[#%d Mode %d] %s\n", roundNumber(), mode, PHASE_TXT[phase]);
-  serialHand("  P: ", pCards, pN, false);
-  Serial.println();
-  serialHand("  D: ", dCards, dN, !holeShown);
-  Serial.println();
-  if (mode == 2) {
-    Serial.printf("  RC %+d  TC %+.1f  剩 %d 張\n", runningCount(), trueCount(), cardsLeft());
-    if (phase == PH_PLAYER) Serial.printf("  爆牌機率 %d%%  建議 %s\n", bustPercent(), advice());
-  } else {
-    Serial.printf("  剩 %d 張\n", cardsLeft());
-  }
-  if (phase == PH_RESULT)
-    Serial.printf("  >>> %s（%s）  戰績 W%d L%d P%d\n", outcomeText(), reason, totalWins(), totalLosses(), totalPushes());
+// did：剛剛做了什麼，印在最下面；status 指令沒有
+// 整個畫面先組好再一次送出，才不會被 Notion 的訊息插進中間
+void printState(const char* did = "") {
+  static char buf[900];
+  static bool first = true;      // 開機第一次不推，才看得到開機訊息
+  JsonBuf o = { buf, (int)sizeof(buf), 0 };
+  if (!first) cliGap();
+  first = false;
+
+  o.add("%s  SMART POKER   第 %d 局   %s   %s\n%s", CLI_LINE, roundNumber(), MODE_NAME[mode], PHASE_TXT[phase], CLI_LINE);
+  cliHand(o, "莊家", dCards, dN, !holeShown);
+  cliHand(o, "玩家", pCards, pN, false);
+  o.add("%s  剩 %d 張", CLI_LINE, cardsLeft());
+  if (mode == 2) o.add("   RC %+d   TC %+.1f", runningCount(), trueCount());
+  if (mode == 2 && phase == PH_PLAYER) o.add("\n  爆牌機率 %d%%   建議 %s", bustPercent(), advice());
+  o.add("\n  戰績 %d 勝 %d 負 %d 平\n", totalWins(), totalLosses(), totalPushes());
+  if (phase == PH_RESULT) o.add("%s  >>> %s（%s）\n", CLI_LINE, outcomeText(), reason);
+  o.add("%s", CLI_LINE);
+  if (*did) o.add("<< %s\n", did);
+  Serial.write(buf, o.len);
 }
 
 // 剛結算完該洗牌時提醒一次（聲音＋序列埠；OLED 畫在 display.h）
@@ -52,10 +60,10 @@ void remind() {
   wasShuffle = shuffle;
 }
 
-void changed() {
+void changed(const char* did = "") {
   dirty = true;
   ledStateChanged();
-  printState();
+  printState(did);
   remind();
 }
 
@@ -70,14 +78,15 @@ void onCard(int id) {
   if (!gameAddCard(id)) { warn("FULL", "Too many cards"); return; }
   beepCard();
   ledOk();
-  Serial.printf("<< 刷到 %c%s\n", RANK_CHAR[rankOf(id)], SUIT_UTF8[suitOf(id)]);
-  changed();
+  char did[80];
+  snprintf(did, sizeof(did), "刷到 %c%s%s", RANK_CHAR[rankOf(id)], SUIT_UTF8[suitOf(id)], readInfo);
+  readInfo[0] = 0;
+  changed(did);
 }
 
 void onStand() {
   if (!gameStand()) { warn("NO STAND", "Not player's turn"); return; }
-  Serial.println("<< 停牌");
-  changed();
+  changed("停牌");
 }
 
 // 結算後按 YES：確定結果，留下紀錄並上傳
@@ -92,8 +101,7 @@ void onConfirm() {
 void onUndo() {
   if (confirmed) { warn("NO UNDO", "Round is saved"); return; }
   if (!gameUndo()) { warn("NO UNDO", "Nothing to undo"); return; }
-  Serial.println("<< 復原上一步");
-  changed();
+  changed("復原上一步");
 }
 
 void onView() {
@@ -105,22 +113,19 @@ void onMode() {
   if (!betweenRounds()) { warn("IN ROUND", "Finish round first"); return; }
   confirmRound();       // 剛結算的局先用原本的模式記下來
   mode = (mode == 1) ? 2 : 1;
-  Serial.printf("<< 切換到%s\n", MODE_NAME[mode]);
-  changed();
+  changed(mode == 1 ? "切換到一般模式" : "切換到提示模式");
 }
 
 void onShuffle() {
   resetShoe();
   beepShuffle();
-  Serial.println("<< 洗牌：整副牌紀錄清除（Hi-Lo 重算），戰績和局數保留");
-  changed();
+  changed("洗牌：整副牌紀錄清除（Hi-Lo 重算），戰績和局數保留");
 }
 
 void onResetAll() {
   resetAll();
   beepShuffle();
-  Serial.println("<< 全部重來：洗牌＋戰績、局數歸零");
-  changed();
+  changed("全部重來：洗牌＋戰績、局數歸零");
 }
 
 void onHint() {

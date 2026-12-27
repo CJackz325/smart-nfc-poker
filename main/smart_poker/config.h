@@ -43,5 +43,9 @@ const unsigned long WIFI_TRY_MS = 12000;  // 每個 Wi-Fi 最多試多久
 const unsigned long WIFI_LOST_MS = 5000;  // 斷線多久才算真的斷線
 #define WIFI_TX_POWER WIFI_POWER_11dBm    // 發射功率；離熱點太遠連不上就改 WIFI_POWER_19_5dBm
 
+// ================= 序列埠 =================
+const int CLI_GAP = 20;                   // 每次更新先印幾個空行，把舊畫面推上去；視窗比較高就調大
+const int CLI_TX_BUFFER = 1024;           // 傳送緩衝區：整個畫面先放進去，在背景慢慢送，不會卡住刷牌
+
 // ================= 其他 =================
 const unsigned long WARN_SHOW_MS = 1500;  // 警告畫面顯示多久

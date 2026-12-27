@@ -104,7 +104,7 @@ int rfidRead() {
   lastUid = u;
   seenAt = now;
   if (repeat) return CARD_NONE;
-  Serial.printf("  讀卡 %lu ms，試了 %d 次\n", now - irOnAt, readTries);
+  snprintf(readInfo, sizeof(readInfo), "（讀卡 %lu ms，試了 %d 次）", now - irOnAt, readTries);
 
   int id = cardStoreFind(u.bytes, u.size);
   if (id >= 0) return id;

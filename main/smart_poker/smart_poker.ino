@@ -16,6 +16,7 @@
 //   certs.h             連 Notion 用的根憑證
 //   json.h              組文字的小工具
 //   web.h、web_page.h   網頁伺服器、即時牌局網頁
+//   cli.h               序列埠畫面的排版
 //   buttons.h           按鈕防彈跳、短按／長按
 //   actions.h           動作：刷牌、停牌、復原、切換、洗牌
 //   menu.h              選單、YES／NO
@@ -32,6 +33,7 @@
 #include "net.h"
 #include "json.h"
 #include "records.h"
+#include "cli.h"
 #include "display.h"
 #include "card_input.h"
 #include "buttons.h"
@@ -58,6 +60,7 @@ void handleButtons() {
 }
 
 void setup() {
+  Serial.setTxBufferSize(CLI_TX_BUFFER);   // 要在 begin 之前
   Serial.begin(115200);
   recordsBegin();
   buttonsBegin();
