@@ -8,7 +8,7 @@
 //   feedback.h          LED 燈號、蜂鳴器
 //   display.h           OLED 畫面
 //   card_input.h        刷牌輸入：card_detect.h（紅外線＋NFC，主要）＋card_input_serial.h（打字，備用）
-//   card_store.h、card_table.h  52 張牌的 UID 對照表（跟 card_register 裡的一樣）
+//   card_store.h、card_table.h  52 張牌的 UID 對照表（編進程式，不讀 NVS）
 //   screens.h           標題、選擇、連線頁，斷線詢問，按鈕總入口
 //   net.h               Wi-Fi 連線（帳號密碼在 secrets.h，範本是 secrets.example.h）
 //   records.h           每局紀錄（記憶體裡最多 200 局）

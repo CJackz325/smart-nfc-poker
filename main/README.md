@@ -19,8 +19,8 @@ main/smart_poker/
 ├─ card_input.h           刷牌輸入：把下面兩種合在一起，可以同時用
 ├─ card_detect.h          主要：卡牌偵測模組，紅外線碰到牌才打開 RC522 讀 NFC
 ├─ card_input_serial.h    備用：序列埠打牌面或隨機
-├─ card_store.h           UID 對照表的讀取、查詢（從 card_register 複製）
-├─ card_table.h           52 張牌的 UID 備份（從 card_register 複製）
+├─ card_store.h           用 UID 查出是哪一張牌
+├─ card_table.h           52 張牌的 UID 對照表，主程式就用這份認牌
 ├─ net.h                  Wi-Fi 連線、斷線判斷
 ├─ screens.h              標題、選擇、連線頁，斷線詢問，按鈕總入口
 ├─ speed.h                量主迴圈速度（除錯用）
@@ -47,7 +47,7 @@ main/smart_poker/
 - 只把牌放在 RC522 上不會讀，一定要先碰紅外線。紅外線門檻在 `config.h` 的 `IR_ON`（預設 3800，沒有牌時約 2200）。
 - 發牌順序：玩家 → 莊家明牌 → 玩家 → 莊家暗牌，之後補牌也是刷一張算一張。
 - 同一張重複刷會警告 `DUPLICATE`，要洗牌（選單 Shuffle deck）後才能再用；沒登錄過的卡警告 `UNKNOWN`，序列埠會印出它的 UID。
-- UID 對照表優先用板子裡（NVS）登錄的；沒有滿 52 張就用 `card_table.h` 的備份，所以換板子不用重新登錄。用 `card_register` 改過牌的話，記得把 `export` 的結果更新到兩個資料夾的 `card_table.h`。
+- 主程式一律用 `card_table.h` 的 UID 對照表認牌，不讀 ESP32 的 NVS，所以換板子不用重新登錄。用 `card_register` 改過牌之後，要把 `export` 的結果更新到兩個資料夾的 `card_table.h`，再上傳主程式。
 - 找不到 RC522 時會自動重試，這段時間序列埠照常能用。
 
 ## 開機到開始玩
@@ -199,4 +199,4 @@ Arduino IDE 的序列埠監控視窗不能用程式清除畫面，所以每次�
 
 序列埠指令（115200，Newline）：`list` 印對照表；`export` 印出可直接複製存檔的對照表（C++ 格式，52 張登錄完、抽檢完也會自動印一次）；`fix KS` 更正剛剛刷的那張（跟原本的 ♠K 互換，沒登錄過的新貼片則取代 ♠K）；`register`／`check` 切換模式。
 
-`smart_poker` 的 `card_detect.h` 用同一份 `card_store.h` 讀對照表，牌的編號跟 `cards.h` 一樣。
+登錄結果存在 NVS，只有 `card_register` 會讀寫；`smart_poker` 用的是 `export` 出來的 `card_table.h`。牌的編號跟 `cards.h` 一樣。

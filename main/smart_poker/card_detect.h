@@ -8,8 +8,7 @@
 //   DET_LEAVING 已經讀到一張，等牌離開讀卡機 → 關天線
 // 紅外線碰一次最多算一張；兩張牌之間要有空隙，疊在一起只會算第一張
 //
-// UID 對照表：優先用 card_register 存在 ESP32（NVS）裡的；沒有滿 52 張就用 card_table.h 的備份，
-//             所以換一塊新板子也能直接用
+// UID 對照表：一律用 card_table.h，不讀 ESP32（NVS）裡登錄的，換一塊板子也能直接用
 //
 // 序列埠：ir 印出紅外線數值；ir3800 把門檻改成 3800（重開機回到 config.h 的 IR_ON）
 #pragma once
@@ -116,15 +115,7 @@ int rfidRead() {
 
 // ---------- 給 card_input.h 用的三個函式 ----------
 void cardDetectBegin() {
-  cardStoreLoad();
-  int n = 0;
-  for (int i = 0; i < DECK; i++) if (cardTable[i].size) n++;
-  if (n == DECK) {
-    Serial.println("UID 對照表：用板子裡登錄的 52 張");
-  } else {
-    memcpy(cardTable, CARD_TABLE, sizeof(cardTable));
-    Serial.printf("UID 對照表：板子裡只有 %d 張，改用 card_table.h 的備份\n", n);
-  }
+  Serial.printf("UID 對照表：card_table.h，%d 張\n", DECK);
   SPI.begin(RC522_SCK, RC522_MISO, RC522_MOSI, RC522_SS);
   if (!rfidConnect()) Serial.println("!! 找不到 RC522，請檢查接線（會自動重試，先用序列埠也可以）");
 
