@@ -133,7 +133,7 @@ void drawMain() {
 
   if (phase == PH_WAIT) {
     display.setCursor(4, 20);
-    display.print(mode == 1 ? "Mode 1: Dealer view" : "Mode 2: Player view");
+    display.print(mode == 1 ? "Mode 1: Normal" : "Mode 2: With hints");
     display.setCursor(4, 34);
     display.print("Deal a card to start");
     if (mode == 2) oledCount(46);
@@ -222,9 +222,9 @@ void drawTitle() {
 void drawSelect() {
   oledHeader("SELECT MODE", false);
   display.setCursor(4, 14);
-  display.print("1: Free play");
+  display.print("1: Normal");
   display.setCursor(4, 25);
-  display.print("2: Follow advice");
+  display.print("2: With hints");
   display.setCursor(4, 39);
   display.printf("Net: %s", pickOnline ? "ONLINE" : "OFFLINE");
   oledFooter(0, 0, 0, 0);

@@ -9,7 +9,7 @@ const char WEB_PAGE[] PROGMEM = R"HTML(<!DOCTYPE html>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="icon" href="data:,">
 <style>
-:root{color-scheme:dark;--felt:#0b3626;--deep:#072519;--line:#24543f;--gold:#d8a93c;--blue:#63b3ea;--ink:#f6f1e3;--soft:#b9cbbf;--win:#7fe0a8;--lose:#e0604c;--push:#aab5ae}
+:root{color-scheme:dark;--felt:#0b3626;--deep:#072519;--line:#24543f;--gold:#d8a93c;--blue:#63b3ea;--ink:#f6f1e3;--soft:#b9cbbf;--win:#7fe0a8;--lose:#ff8570;--push:#c3b1f5}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--felt);color:var(--ink);font:16px/1.55 "Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;overflow-x:clip}
 header,main,footer{max-width:1240px;margin:auto;padding-inline:max(16px,3vw)}
@@ -42,7 +42,7 @@ p{margin:0}
 .rule{display:flex;align-items:center;gap:14px;color:var(--gold);font-size:14px}
 .rule::before,.rule::after{content:"";flex:1;height:1px;background:var(--gold);opacity:.5}
 #msg{font-size:18px;font-weight:700;color:var(--ink);text-align:center}
-#msg.W{color:var(--win)}#msg.L{color:var(--lose)}
+#msg.W,#msg.L,#msg.P{color:var(--c)}
 #side{background:var(--felt);border-left:2px solid var(--gold);padding:22px;display:flex;flex-direction:column;gap:14px}
 #side dl{margin:0;display:grid;grid-template-columns:1fr 1fr;gap:12px}
 dt{color:var(--soft);font-size:14px}
@@ -55,7 +55,7 @@ button{font:inherit;min-height:44px;padding:6px 18px;border-radius:22px;border:1
 button:hover{background:#ffffff14}button:disabled{opacity:.5;cursor:default}
 :focus-visible{outline:3px solid var(--ink);outline-offset:2px}
 #stat{display:flex;flex-wrap:wrap;gap:4px 22px}#stat p{display:flex;align-items:center;gap:8px;font-size:15px}
-#stat p::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--push)}
+#stat p::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--soft)}
 #stat p.ok::before{background:var(--win)}#stat p.bad::before{background:var(--lose)}#stat p.busy::before{background:var(--gold)}
 section{border-top:1px solid var(--line);padding-block:26px}
 .two{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:40px}
@@ -65,7 +65,7 @@ section{border-top:1px solid var(--line);padding-block:26px}
 .res{margin-top:16px}.res p{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .bar{display:flex;gap:2px;margin:6px 0 4px;height:28px}
 .bar span{border-radius:4px;color:#0a1a12;font-weight:700;font-size:14px;line-height:28px;padding-left:8px;white-space:nowrap;overflow:hidden}
-.W{--c:var(--win)}.L{--c:var(--lose)}.P{--c:var(--push)}.bar span,.dot{background:var(--c)}
+.W{--c:var(--win)}.L{--c:var(--lose)}.P{--c:var(--push)}.bar span,.dot{background:var(--c)}.num{color:var(--c);font-weight:700}
 .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
 .top{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;justify-content:space-between;margin-bottom:12px}
 #scroll{max-height:430px;overflow:auto;border:1px solid var(--line);border-radius:12px;background:var(--deep)}
@@ -74,11 +74,12 @@ th{position:sticky;top:0;background:#0f4231;font-weight:400;color:var(--soft);fo
 th,td{padding:9px 14px;border-bottom:1px solid var(--line);white-space:nowrap}td.red,td .red{color:#ff9a8a}
 #none{padding:28px;text-align:center;color:var(--soft)}
 #note{min-height:1.55em;text-align:center;font-size:15px;color:var(--gold)}
-#rec{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;padding-block:24px 26px;margin:0}
-#rec dd{font-size:34px}
+#rec{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;padding-block:20px 26px;margin:0}
+#rec div{background:var(--deep);border:1px solid var(--line);border-radius:14px;padding:12px 18px 14px}
+#rec dd{font-size:40px;font-variant-numeric:tabular-nums}#rec :is(.W,.L,.P)>*{color:var(--c)}
 .off #table,.off #rec{opacity:.45}
 @media(max-width:860px){#table,section.two{grid-template-columns:minmax(0,1fr)}#side{border-left:0;border-top:2px solid var(--gold)}}
-@media(max-width:560px){#rec{grid-template-columns:repeat(3,1fr)}th,td{padding:8px 10px;font-size:14px}.hand{grid-template-columns:minmax(0,1fr);gap:4px}.hand>div:first-child{display:flex;align-items:baseline;gap:12px}.hand b{font-size:32px}.card{flex-basis:70px;height:100px}.card em{font-size:34px}.cards{min-height:102px}dd{font-size:22px}#rec dd{font-size:26px}}
+@media(max-width:560px){#rec{grid-template-columns:repeat(6,1fr);gap:8px}#rec div{grid-column:span 2;padding:8px 12px 10px}#rec .all{grid-column:span 3;order:-1}th,td{padding:8px 10px;font-size:14px}.hand{grid-template-columns:minmax(0,1fr);gap:4px}.hand>div:first-child{display:flex;align-items:baseline;gap:12px}.hand b{font-size:32px}.card{flex-basis:70px;height:100px}.card em{font-size:34px}.cards{min-height:102px}dd{font-size:22px}#rec dd{font-size:30px}}
 @media(prefers-reduced-motion:reduce){.card.new{animation:none}}
 </style>
 </head>
@@ -99,7 +100,7 @@ th,td{padding:9px 14px;border-bottom:1px solid var(--line);white-space:nowrap}td
     <div id="adv"></div>
   </div>
 </div>
-<dl id="rec"><div><dt>總局數</dt><dd id="n">–</dd></div><div><dt>勝</dt><dd id="w">–</dd></div><div><dt>負</dt><dd id="l">–</dd></div><div><dt>平手</dt><dd id="t">–</dd></div><div><dt>勝率（平手不算）</dt><dd id="rate">–</dd></div></dl>
+<dl id="rec"><div class="all"><dt>總局數</dt><dd id="n">–</dd></div><div class="W"><dt>勝</dt><dd id="w">–</dd></div><div class="L"><dt>負</dt><dd id="l">–</dd></div><div class="P"><dt>平手</dt><dd id="t">–</dd></div><div class="all"><dt>勝率（平手不算）</dt><dd id="rate">–</dd></div></dl>
 <section class="two">
   <div>
     <h2>兩種模式的累積勝率</h2>
@@ -126,7 +127,7 @@ const val=h=>{const s=h.reduce((a,c)=>a+pt(c),0);return h.some(c=>c%13==0)&&s+10
 const PH={WAIT:'等待刷牌',DEAL:'發牌中',PLAYER:'輪到玩家',DEALER:'莊家補牌'},RES={W:'玩家贏',L:'莊家贏',P:'平手'};
 const WHY={'Dealer BUST':'莊家爆牌','Player BUST':'玩家爆牌','Higher total':'玩家點數較大','Dealer higher':'莊家點數較大','Same total':'點數相同','Both Blackjack':'雙方 Blackjack','Blackjack!':'Blackjack','Dealer Blackjack':'莊家 Blackjack'};
 const WARN={'DUPLICATE':'這張牌已經發過了','UNKNOWN':'這張牌沒有登錄過','NO READ':'沒讀到，請再刷一次','MENU OPEN':'選單開著，先關掉才能刷牌','NO STAND':'現在不能停牌','NO UNDO':'沒有可以復原的動作','IN ROUND':'這局打完才能換模式','FULL':'牌太多了','WAIT':'正在連 Wi-Fi，請等一下'};
-const MN=['','Mode 1 隨性玩','Mode 2 跟建議'];
+const MN=['','一般模式','提示模式'];
 let had={},last='',fails=0,first=true;
 
 function hand(id,h,key){
@@ -170,10 +171,10 @@ function merge(){
   all=old.filter(x=>!ids.has(x.id)&&!seen.has(x.id)&&seen.add(x.id)).sort((a,b)=>a.t-b.t).concat(now);
   const st=[1,2].map(m=>{const g=all.filter(x=>x.m==m),n=k=>g.filter(x=>x.r==k).length;return{n:g.length,W:n('W'),L:n('L'),P:n('P')}});
   $('k1').innerHTML=st.map((s,i)=>`<span><span class="m${i+1}"></span>${MN[i+1]}<b>${pct(s.W,s.W+s.L)}</b></span>`).join('');
-  $('res').innerHTML=st.map((s,i)=>`<div class="res"><p><span><span class="m${i+1}"></span>${MN[i+1]}</span><span class="soft">${s.n?`${s.n} 局：${s.W} 勝 ${s.L} 負 ${s.P} 平`:'還沒有紀錄'}</span></p>${s.n?`<div class="bar">${['W','L','P'].filter(k=>s[k]).map(k=>`<span class="${k}" style="flex:${s[k]} 0 0">${s[k]/s.n>.1?s[k]:''}</span>`).join('')}</div>`:''}</div>`).join('');
+  $('res').innerHTML=st.map((s,i)=>`<div class="res"><p><span><span class="m${i+1}"></span>${MN[i+1]}</span><span class="soft">${s.n?`${s.n} 局：<span class="num W">${s.W} 勝</span> <span class="num L">${s.L} 負</span> <span class="num P">${s.P} 平手</span>`:'還沒有紀錄'}</span></p>${s.n?`<div class="bar">${['W','L','P'].filter(k=>s[k]).map(k=>`<span class="${k}" style="flex:${s[k]} 0 0">${s[k]/s.n>.1?s[k]:''}</span>`).join('')}</div>`:''}</div>`).join('');
   $('cnt').textContent=all.length?`共 ${all.length} 局${old.length?`，其中 ${all.length-now.length} 局從 Notion 載入`:''}`:'';
   $('none').textContent=all.length?'':'還沒有紀錄。玩完一局，按 YES 或刷下一局的牌就會出現在這裡。';
-  $('log').innerHTML=[...all].reverse().map(x=>`<tr><td>#${x.n}</td><td>${when(x.t)}</td><td><span class="m${x.m}"></span>${x.m}</td><td>${cards(x.p)}</td><td>${cards(x.d)}</td><td><span class="dot ${x.r}"></span>${{W:'勝',L:'負',P:'平手'}[x.r]}，${WHY[x.why]||x.why}</td><td>${x.dec?x.same+' / '+x.dec:'不用決定'}</td><td${x.up==4?' class="red"':''}>${UP[x.up]}</td></tr>`).join('');
+  $('log').innerHTML=[...all].reverse().map(x=>`<tr><td>#${x.n}</td><td>${when(x.t)}</td><td><span class="m${x.m}"></span>${MN[x.m]}</td><td>${cards(x.p)}</td><td>${cards(x.d)}</td><td><span class="num ${x.r}">${{W:'勝',L:'負',P:'平手'}[x.r]}</span>，${WHY[x.why]||x.why}</td><td>${x.dec?x.same+' / '+x.dec:'不用決定'}</td><td${x.up==4?' class="red"':''}>${UP[x.up]}</td></tr>`).join('');
   drawChart();
 }
 let drawChart;
@@ -204,7 +205,7 @@ function chart(id,get){
 chart('c1',()=>{
   const line=m=>{let w=0,n=0;const pts=[];all.filter(x=>x.m==m).forEach((x,i)=>{if(x.r!='P')n++;if(x.r=='W')w++;if(n)pts.push([i+1,w/n*100])});return pts};
   const a=line(1),b=line(2);
-  return{series:[{n:'Mode 1',c:BLUE,pts:a},{n:'Mode 2',c:GOLD,pts:b}],lo:0,hi:100,ticks:[0,25,50,75,100],fmt:v=>Math.round(v)+'%',xname:v=>`第 ${v} 局`,xmax:[1,Math.max(10,a.at(-1)?.[0]||0,b.at(-1)?.[0]||0)]}});
+  return{series:[{n:MN[1],c:BLUE,pts:a},{n:MN[2],c:GOLD,pts:b}],lo:0,hi:100,ticks:[0,25,50,75,100],fmt:v=>Math.round(v)+'%',xname:v=>`第 ${v} 局`,xmax:[1,Math.max(10,a.at(-1)?.[0]||0,b.at(-1)?.[0]||0)]}});
 const NT={unset:['','Notion 沒有設定'],checking:['busy','正在連 Notion'],ok:['ok','已連上 Notion'],nonet:['bad','連不到 Notion（沒有外網？）'],badkey:['bad','Notion 金鑰不對'],noaccess:['bad','Notion 資料庫沒有分享給這個連線'],error:['bad','Notion 回應錯誤']};
 function notion(g){
   const x=now.at(-1);let[c,t]=NT[g.notion];
