@@ -10,10 +10,10 @@ bool statsView = false;   // false = 主畫面，true = 統計畫面
 bool showHint = true;     // 模式二要不要顯示爆牌機率＋建議（STATS 長按切換）
 
 // 選單（邏輯在 menu.h，這裡只負責畫）
-enum MenuItem { MI_MODE, MI_SHUFFLE, MI_RESET, MI_SOUND, MI_COUNT };
+enum MenuItem { MI_MODE, MI_SHUFFLE, MI_RESET, MI_SOUND, MI_WIFI, MI_COUNT };
 bool menuOpen = false;
 int menuIdx = 0;
-bool menuConfirm = false; // 正在問「確定嗎？YES/NO」
+bool menuConfirm = false; // 正在問「確定嗎？YES/NO」；Wi-Fi 則是打開網址頁
 bool dirty = true;        // 需要重畫
 
 // 警告訊息（顯示 WARN_SHOW_MS）
@@ -181,7 +181,23 @@ void drawStats() {
   display.printf("Cards left: %d", cardsLeft());
 }
 
+// Wi-Fi 頁：另一台電腦要連哪個 Wi-Fi、網址打什麼
+void drawWifi() {
+  oledHeader("< WI-FI", false);
+  display.setCursor(0, 13);
+  display.printf("%s %.14s", netState == NET_HOTSPOT ? "Join:" : "WiFi:", netSsid);
+  display.setCursor(0, 23);
+  if (netState == NET_HOTSPOT) display.printf("Pass: %s", HOTSPOT_PASS);
+  else display.print(netState == NET_JOINED ? "Connected" : "Connecting...");
+  display.setCursor(0, 33);
+  display.print(netIp);
+  display.setCursor(0, 43);
+  display.print("YES = reconnect");
+  oledFooter(SYM_OK, SYM_BACK, 0, 0);
+}
+
 void drawMenu() {
+  if (menuConfirm && menuIdx == MI_WIFI) { drawWifi(); return; }
   oledHeader("< MENU", false);
   if (menuConfirm) {
     // 確認頁：外框＋置中文字
@@ -192,13 +208,14 @@ void drawMenu() {
     return;
   }
   for (int i = 0; i < MI_COUNT; i++) {
-    int y = 13 + i * 9;
+    int y = 11 + i * 8;
     char item[20];
     switch (i) {
       case MI_MODE: snprintf(item, sizeof(item), "Mode: %d", mode); break;
       case MI_SHUFFLE: snprintf(item, sizeof(item), "Shuffle deck"); break;
       case MI_RESET: snprintf(item, sizeof(item), "Reset all"); break;
-      default: snprintf(item, sizeof(item), "Sound: %s", soundOn ? "ON" : "OFF"); break;
+      case MI_SOUND: snprintf(item, sizeof(item), "Sound: %s", soundOn ? "ON" : "OFF"); break;
+      default: snprintf(item, sizeof(item), "Wi-Fi: %s", netState == NET_JOINED ? "OK" : netState == NET_HOTSPOT ? "Hotspot" : "..."); break;
     }
     const int X = 14;   // 選項往內縮，左邊留給 >
     if (i == menuIdx) {
@@ -252,6 +269,8 @@ void displayUpdate() {
     lastDots = dealDots();
     dirty = true;
   }
+  static int lastNet = 0;
+  if (menuOpen && netSeq != lastNet) { lastNet = netSeq; dirty = true; }   // Wi-Fi 狀態變了
   static bool lastShuffleLine = false;
   if (showShuffleLine() != lastShuffleLine) {
     lastShuffleLine = !lastShuffleLine;

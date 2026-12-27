@@ -4,10 +4,12 @@
 // YES：選單裡＝執行／確認；平常＝停牌（只有玩家回合能停牌）
 // NO ：選單裡＝返回／離開；平常＝復原上一步
 // 選單選項：Mode（切換模式 1/2）、Shuffle deck（洗牌，要再按 YES 確認）、
-//           Reset all（戰績、局數歸零，要再按 YES 確認）、Sound（聲音開關）
+//           Reset all（戰績、局數歸零，要再按 YES 確認）、Sound（聲音開關）、
+//           Wi-Fi（看網址，再按 YES 重新連線）
 #pragma once
 
 const unsigned long MENU_TIMEOUT_MS = 15000;  // 選單放著不動 15 秒自動關掉
+const unsigned long WIFI_PAGE_MS = 60000;     // Wi-Fi 頁要抄網址，放久一點
 unsigned long menuTouchedAt = 0;
 
 void menuClose() {
@@ -39,6 +41,10 @@ void onYes() {
     case MI_SOUND:
       onSound();
       break;
+    case MI_WIFI:
+      if (menuConfirm) netReconnect(); else menuConfirm = true;
+      beepClick();
+      break;
     case MI_SHUFFLE:
     case MI_RESET:
       if (!menuConfirm) { menuConfirm = true; beepClick(); break; }
@@ -59,5 +65,6 @@ void onNo() {
 }
 
 void menuUpdate() {
-  if (menuOpen && millis() - menuTouchedAt >= MENU_TIMEOUT_MS) menuClose();
+  unsigned long limit = menuConfirm && menuIdx == MI_WIFI ? WIFI_PAGE_MS : MENU_TIMEOUT_MS;
+  if (menuOpen && millis() - menuTouchedAt >= limit) menuClose();
 }

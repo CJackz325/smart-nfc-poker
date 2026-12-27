@@ -6,3 +6,6 @@ build/
 Thumbs.db
 desktop.ini
 .DS_Store
+
+# Wi-Fi 密碼、Notion 金鑰
+secrets.h
