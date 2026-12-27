@@ -5,7 +5,7 @@
 1. 下載安裝 GitHub Desktop：https://desktop.github.com/ （不需要系統管理員權限）
 2. 打開後 **Sign in to GitHub.com**，登入自己的帳號。
 3. **File → Clone repository** → 選 `smart-nfc-poker` → Clone。預設放在 `文件\GitHub\smart-nfc-poker`。
-4. Arduino IDE 裝好 ESP32 板子和上面的函式庫。
+4. Arduino IDE 裝好 ESP32 板子和 [README](../README.md#安裝與上傳) 列的函式庫。
 
 > 學校電腦如果有還原卡，重開機後可能要重做 1～4。用完記得在 GitHub Desktop **Sign out**，瀏覽器也登出 GitHub。
 
