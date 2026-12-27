@@ -105,7 +105,7 @@ void onMode() {
   if (!betweenRounds()) { warn("IN ROUND", "Finish round first"); return; }
   confirmRound();       // 剛結算的局先用原本的模式記下來
   mode = (mode == 1) ? 2 : 1;
-  Serial.printf("<< 切換到模式 %d\n", mode);
+  Serial.printf("<< 切換到%s\n", MODE_NAME[mode]);
   changed();
 }
 

@@ -141,7 +141,7 @@ void buildPage(const Round& x, char* out, int cap) {
     strftime(when, sizeof(when), "%Y-%m-%dT%H:%M:%S+08:00", &tm);
     j.add(",\"時間\":{\"date\":{\"start\":\"%s\"}}", when);
   }
-  j.add(",\"模式\":{\"select\":{\"name\":\"%s\"}}", x.mode == 1 ? "一般模式" : "提示模式");
+  j.add(",\"模式\":{\"select\":{\"name\":\"%s\"}}", MODE_NAME[x.mode]);
   text(j, "玩家", p); num(j, "玩家點數", pv);
   text(j, "莊家", d); num(j, "莊家點數", dv);
   j.add(",\"結果\":{\"select\":{\"name\":\"%s\"}}", x.r == 'W' ? "勝" : x.r == 'L' ? "負" : "平手");

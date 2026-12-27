@@ -7,7 +7,7 @@
 Adafruit_SSD1306 display(128, 64, &Wire, -1);
 
 bool statsView = false;   // false = 主畫面，true = 統計畫面
-bool showHint = true;     // 模式二要不要顯示爆牌機率＋建議（STATS 長按切換）
+bool showHint = true;     // 提示模式要不要顯示爆牌機率＋建議（STATS 長按切換）
 
 // 選單（邏輯在 menu.h，這裡只負責畫）
 enum MenuItem { MI_MODE, MI_SHUFFLE, MI_SOUND, MI_WIFI, MI_RESET, MI_COUNT };

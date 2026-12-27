@@ -4,7 +4,7 @@
 // YES：選單裡＝執行／確認；玩家回合＝停牌；結算後＝確定結果（之後不能復原）
 // NO ：選單裡＝返回／離開；平常＝復原上一步
 // 四顆按鈕怎麼分配在 screens.h 的 pressButton()
-// 選單選項：Mode（切換模式 1/2）、Shuffle deck（洗牌，要再按 YES 確認）、
+// 選單選項：Mode（切換一般／提示模式）、Shuffle deck（洗牌，要再按 YES 確認）、
 //           Sound（聲音開關）、Wi-Fi（看網址，再按 YES 連線）、
 //           Reset all（戰績、局數歸零、回標題頁，要再按 YES 確認）
 #pragma once

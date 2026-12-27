@@ -1,9 +1,9 @@
 // screens.h：開機到開始玩的畫面（標題 → 選擇 → 連線）、斷線後詢問，還有四顆按鈕的總入口
 //
 //   標題頁    按任一顆 → 選擇頁
-//   選擇頁    第 1 顆＝模式 1，第 2 顆＝模式 2，第 3 顆＝切換線上／離線
+//   選擇頁    第 1 顆＝一般模式，第 2 顆＝提示模式，第 3 顆＝切換線上／離線
 //   連線頁    連到才開始玩；連不上：YES＝再試，NO＝返回
-//   標題頁或選擇頁直接刷牌 → 模式 1、離線，這張就是第一張
+//   標題頁或選擇頁直接刷牌 → 一般模式、離線，這張就是第一張
 #pragma once
 
 enum { BTN_YES, BTN_NO, BTN_STATS, BTN_MENU };
@@ -28,7 +28,7 @@ void goConnect(bool fromGame) {
 
 void startGame(int m) {
   mode = m;
-  Serial.printf("<< 開始：模式 %d，%s\n", mode, pickOnline ? "線上" : "離線");
+  Serial.printf("<< 開始：%s，%s\n", MODE_NAME[mode], pickOnline ? "線上" : "離線");
   if (pickOnline) { goConnect(false); return; }
   netOff();
   goScreen(SC_GAME);
