@@ -2,9 +2,9 @@
 
 用 ESP32 做的 21 點牌桌，微處理機期末專案。每張撲克牌都貼了 NFC 貼片，**照平常的方式發牌，系統就會認出是哪一張牌**，自動算點數、判斷勝負，並在 OLED 和網頁上即時顯示。
 
-| 自製 NFC 牌 | 感測器和發牌盒的位置 | 完成的感測底座 |
+| 自製 NFC 牌 | 完成品 | 完成的感測底座 |
 |:---:|:---:|:---:|
-| <img src="docs/images/nfc-card.jpg" width="250" alt="把 NFC 貼片貼到撲克牌上"> | <img src="docs/images/sensor-position.jpg" width="250" alt="紅外線和 RC522 放在發牌盒出口前"> | <img src="docs/images/base-finished.jpg" width="250" alt="裝好紅外線和 RC522 的底座"> |
+| <img src="docs/images/nfc-card.jpg" width="250" alt="把 NFC 貼片貼到撲克牌上"> | <img src="docs/images/device.jpg" width="330" alt="完成品：裝著牌的發牌盒、感測底座，和麵包板上的 ESP32、OLED、按鈕、LED、蜂鳴器"> | <img src="docs/images/base-finished.jpg" width="250" alt="裝好紅外線和 RC522 的底座"> |
 
 ## 可以做什麼
 
