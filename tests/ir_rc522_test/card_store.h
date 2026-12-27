@@ -1,6 +1,6 @@
 // card_store.h：52 張牌的 UID 對照表，存在 ESP32 內建快閃記憶體（NVS），關機、重新上傳程式都還在
 //
-// 之後主程式的 card_input_rfid.h 也用這個檔案（複製一份過去）：
+// 之後主程式的 card_detect.h 也用這個檔案（複製一份過去）：
 //   cardStoreLoad() 開機讀一次 → cardStoreFind(uid, size) 查出牌的編號 0~51
 // 牌的編號跟 smart_poker/cards.h 一樣：花色（S H D C）× 13 + 點數（A 2~9 T J Q K）
 #pragma once

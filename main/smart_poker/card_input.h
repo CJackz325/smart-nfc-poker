@@ -4,14 +4,14 @@
 //   void cardInputBegin();               setup() 呼叫一次
 //   int  cardInputPoll();                loop() 一直呼叫；有新牌回傳 0~51，
 //                                        讀到但不認得的牌回傳 CARD_UNKNOWN，沒有新牌回傳 CARD_NONE
-//   bool cardInputToken(const char* t);  序列埠打的字先交給它，是它看得懂的（牌面、隨機）就回傳 true
+//   bool cardInputToken(const char* t);  序列埠打的字先交給它，是它看得懂的（牌面、隨機、ir）就回傳 true
 #pragma once
 
 #if !defined(CARD_INPUT_RFID) && !defined(CARD_INPUT_SERIAL)
 #error "請在 config.h 至少開一種刷牌輸入方式"
 #endif
 #if defined(CARD_INPUT_RFID)
-#include "card_input_rfid.h"
+#include "card_detect.h"
 #endif
 #if defined(CARD_INPUT_SERIAL)
 #include "card_input_serial.h"
@@ -19,7 +19,7 @@
 
 void cardInputBegin() {
 #if defined(CARD_INPUT_RFID)
-  rfidInputBegin();
+  cardDetectBegin();
 #endif
 }
 
@@ -27,7 +27,7 @@ void cardInputBegin() {
 int cardInputPoll() {
   int id = CARD_NONE;
 #if defined(CARD_INPUT_RFID)
-  id = rfidInputPoll();
+  id = cardDetectPoll();
 #endif
 #if defined(CARD_INPUT_SERIAL)
   if (id == CARD_NONE) id = serialInputPoll();
@@ -36,6 +36,9 @@ int cardInputPoll() {
 }
 
 bool cardInputToken(const char* t) {
+#if defined(CARD_INPUT_RFID)
+  if (cardDetectToken(t)) return true;
+#endif
 #if defined(CARD_INPUT_SERIAL)
   return serialInputToken(t);
 #else
