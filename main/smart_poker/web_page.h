@@ -59,10 +59,13 @@ button:hover{background:#ffffff14}button:disabled{opacity:.5;cursor:default}
 #stat p::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--soft)}
 #stat p.ok::before{background:var(--win)}#stat p.bad::before{background:var(--lose)}#stat p.busy::before{background:var(--gold)}
 section{border-top:1px solid var(--line);padding-block:26px}
-.two{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:40px}
-.key{display:flex;flex-wrap:wrap;gap:6px 26px;margin:10px 0 6px}.key b{font-size:24px;margin-left:6px}
+.two{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:16px}
+.two>div{background:var(--deep);border:1px solid var(--line);border-radius:14px;padding:18px 20px}
+.key{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 10px}.key b{font-size:22px;line-height:1.2;margin-left:8px}
+.key button{border-color:var(--line);background:var(--felt)}.key button:hover{border-color:var(--soft)}
+.key [aria-pressed=false]{background:transparent;border-style:dashed;color:var(--soft);text-decoration:line-through}.key [aria-pressed=false] span{background:var(--soft)}
 .plot{position:relative}svg{display:block;width:100%;height:240px}svg text{fill:var(--soft);font-size:13px}
-.tip{position:absolute;top:4px;pointer-events:none;background:var(--deep);border:1px solid var(--gold);border-radius:8px;padding:6px 10px;font-size:14px;white-space:nowrap}
+.tip{position:absolute;top:4px;pointer-events:none;background:var(--felt);border:1px solid var(--gold);border-radius:8px;padding:6px 10px;font-size:14px;white-space:nowrap}
 .res{margin-top:16px}.res p{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .bar{display:flex;gap:2px;margin:6px 0 4px;height:28px}
 .bar span{border-radius:4px;color:#0a1a12;font-weight:700;font-size:14px;line-height:28px;padding-left:8px;white-space:nowrap;overflow:hidden}
@@ -80,7 +83,7 @@ th,td{padding:9px 14px;border-bottom:1px solid var(--line);white-space:nowrap}td
 #rec dd{font-size:40px;font-variant-numeric:tabular-nums}#rec :is(.W,.L,.P)>*{color:var(--c)}
 .off #table,.off #rec{opacity:.45}
 @media(max-width:860px){#table,section.two{grid-template-columns:minmax(0,1fr)}#side{border-left:0;border-top:2px solid var(--gold)}}
-@media(max-width:560px){#rec{grid-template-columns:repeat(6,1fr);gap:8px}#rec div{grid-column:span 2;padding:8px 12px 10px}#rec .all{grid-column:span 3;order:-1}th,td{padding:8px 10px;font-size:14px}.hand{grid-template-columns:minmax(0,1fr);gap:4px}.hand>div:first-child{display:flex;align-items:baseline;gap:12px}.hand b{font-size:32px}.card{flex-basis:70px;height:100px}.card em{font-size:34px}.cards{min-height:102px}dd{font-size:22px}#rec dd{font-size:30px}}
+@media(max-width:560px){.two>div{padding:14px 12px}#rec{grid-template-columns:repeat(6,1fr);gap:8px}#rec div{grid-column:span 2;padding:8px 12px 10px}#rec .all{grid-column:span 3;order:-1}th,td{padding:8px 10px;font-size:14px}.hand{grid-template-columns:minmax(0,1fr);gap:4px}.hand>div:first-child{display:flex;align-items:baseline;gap:12px}.hand b{font-size:32px}.card{flex-basis:70px;height:100px}.card em{font-size:34px}.cards{min-height:102px}dd{font-size:22px}#rec dd{font-size:30px}}
 @media(prefers-reduced-motion:reduce){.card.new{animation:none}}
 </style>
 </head>
@@ -104,8 +107,8 @@ th,td{padding:9px 14px;border-bottom:1px solid var(--line);white-space:nowrap}td
 <section class="two">
   <div>
     <h2>兩種模式的累積勝率</h2>
-    <p class="soft">勝率＝勝 ÷（勝＋負），平手不算。橫軸是該模式玩到第幾局。</p>
-    <div class="key" id="k1"></div>
+    <p class="soft">勝率＝勝 ÷（勝＋負），平手不算。橫軸是該模式玩到第幾局。<br>按模式名稱可以顯示或隱藏那條線。</p>
+    <div class="key" id="k1"><button aria-pressed="true"></button><button aria-pressed="true"></button></div>
     <div class="plot"><svg id="c1" role="img" aria-label="兩種模式的累積勝率折線圖，逐局資料見下方表格"></svg></div>
   </div>
   <div>
@@ -170,13 +173,16 @@ function merge(){
   const ids=new Set(now.map(x=>x.id)),seen=new Set();
   all=old.filter(x=>!ids.has(x.id)&&!seen.has(x.id)&&seen.add(x.id)).sort((a,b)=>a.t-b.t).concat(now);
   const st=[1,2].map(m=>{const g=all.filter(x=>x.m==m),n=k=>g.filter(x=>x.r==k).length;return{n:g.length,W:n('W'),L:n('L'),P:n('P')}});
-  $('k1').innerHTML=st.map((s,i)=>`<span><span class="m${i+1}"></span>${MN[i+1]}<b>${pct(s.W,s.W+s.L)}</b></span>`).join('');
+  st.forEach((s,i)=>key[i].innerHTML=`<span class="m${i+1}"></span>${MN[i+1]}<b>${pct(s.W,s.W+s.L)}</b>`);
   $('res').innerHTML=st.map((s,i)=>`<div class="res"><p><span><span class="m${i+1}"></span>${MN[i+1]}</span><span class="soft">${s.n?`${s.n} 局：<span class="num W">${s.W} 勝</span> <span class="num L">${s.L} 負</span> <span class="num P">${s.P} 平手</span>`:'還沒有紀錄'}</span></p>${s.n?`<div class="bar">${['W','L','P'].filter(k=>s[k]).map(k=>`<span class="${k}" style="flex:${s[k]} 0 0">${s[k]/s.n>.1?s[k]:''}</span>`).join('')}</div>`:''}</div>`).join('');
   $('cnt').textContent=all.length?`共 ${all.length} 局${old.length?`，其中 ${all.length-now.length} 局從 Notion 載入`:''}`:'';
   $('none').textContent=all.length?'':'還沒有紀錄。玩完一局，按 YES 或刷下一局的牌就會出現在這裡。';
   $('log').innerHTML=[...all].reverse().map(x=>`<tr><td>#${x.n}</td><td>${when(x.t)}</td><td><span class="m${x.m}"></span>${MN[x.m]}</td><td>${cards(x.p)}</td><td>${cards(x.d)}</td><td><span class="num ${x.r}">${{W:'勝',L:'負',P:'平手'}[x.r]}</span>，${WHY[x.why]||x.why}</td><td>${x.dec?x.same+' / '+x.dec:'不用決定'}</td><td${x.up==4?' class="red"':''}>${UP[x.up]}</td></tr>`).join('');
   drawChart();
 }
+// 按模式名稱開關那條線；兩條都關掉就全部重新打開。橫軸只看還開著的線
+const key=[...$('k1').children],on=[true,true];
+key.forEach((b,i)=>b.onclick=()=>{on[i]=!on[i];if(!on[0]&&!on[1])on.fill(true);key.forEach((k,j)=>k.setAttribute('aria-pressed',on[j]));drawChart()});
 let drawChart;
 function chart(id,get){
   const svg=$(id),tip=document.createElement('div');tip.className='tip';tip.hidden=true;svg.after(tip);
@@ -185,10 +191,10 @@ function chart(id,get){
     const{series,lo,hi,ticks,fmt,xname,xmax}=get(),W=svg.clientWidth,H=svg.clientHeight,L=44,T=10,B=26,RT=12;if(!W)return;
     const X=v=>L+(v-xmax[0])/Math.max(1,xmax[1]-xmax[0])*(W-L-RT),Y=v=>T+(hi-v)/(hi-lo)*(H-T-B);
     let o=ticks.map(t=>`<line x1="${L}" x2="${W-RT}" y1="${Y(t)}" y2="${Y(t)}" stroke="${t==0&&lo<0?'#5d8674':'#24543f'}"/><text x="${L-8}" y="${Y(t)+4}" text-anchor="end">${fmt(t)}</text>`).join('');
-    const st=Math.max(1,Math.ceil((xmax[1]-xmax[0])/6/5)*5);
+    const len=xmax[1]-xmax[0],st=len<8?1:Math.ceil(len/30)*5;
     for(let x=Math.ceil(xmax[0]/st)*st;x<=xmax[1];x+=st)o+=`<text x="${X(x)}" y="${H-6}" text-anchor="middle">${x}</text>`;
     for(const s of series){if(!s.pts.length)continue;const e=s.pts.at(-1);
-      o+=`<polyline points="${s.pts.map(p=>X(p[0])+','+Y(p[1])).join(' ')}" fill="none" stroke="${s.c}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${X(e[0])}" cy="${Y(e[1])}" r="5" fill="${s.c}" stroke="#0b3626" stroke-width="2"/>`}
+      o+=`<polyline points="${s.pts.map(p=>X(p[0])+','+Y(p[1])).join(' ')}" fill="none" stroke="${s.c}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${X(e[0])}" cy="${Y(e[1])}" r="5" fill="${s.c}" stroke="#072519" stroke-width="2"/>`}
     tip.hidden=hover==null;
     if(hover!=null){
       const v=Math.round(Math.min(xmax[1],Math.max(xmax[0],xmax[0]+(hover-L)/(W-L-RT)*(xmax[1]-xmax[0]))));
@@ -204,8 +210,8 @@ function chart(id,get){
 }
 chart('c1',()=>{
   const line=m=>{let w=0,n=0;const pts=[];all.filter(x=>x.m==m).forEach((x,i)=>{if(x.r!='P')n++;if(x.r=='W')w++;if(n)pts.push([i+1,w/n*100])});return pts};
-  const a=line(1),b=line(2);
-  return{series:[{n:MN[1],c:BLUE,pts:a},{n:MN[2],c:GOLD,pts:b}],lo:0,hi:100,ticks:[0,25,50,75,100],fmt:v=>Math.round(v)+'%',xname:v=>`第 ${v} 局`,xmax:[1,Math.max(10,a.at(-1)?.[0]||0,b.at(-1)?.[0]||0)]}});
+  const series=[1,2].filter(m=>on[m-1]).map(m=>({n:MN[m],c:m==1?BLUE:GOLD,pts:line(m)}));
+  return{series,lo:0,hi:100,ticks:[0,25,50,75,100],fmt:v=>Math.round(v)+'%',xname:v=>`第 ${v} 局`,xmax:[1,Math.max(2,...series.map(s=>s.pts.at(-1)?.[0]||0))]}});
 const NT={unset:['','Notion 沒有設定'],checking:['busy','正在連 Notion'],ok:['ok','已連上 Notion'],nonet:['bad','連不到 Notion（沒有外網？）'],badkey:['bad','Notion 金鑰不對'],noaccess:['bad','Notion 資料庫沒有分享給這個連線'],error:['bad','Notion 回應錯誤']};
 function notion(g){
   const x=now.at(-1);let[c,t]=NT[g.notion];
