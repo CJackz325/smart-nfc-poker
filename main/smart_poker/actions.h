@@ -1,6 +1,8 @@
 // actions.h：所有「動作」（按鈕、序列埠、刷牌共用），每個動作做完會更新燈號、畫面、序列埠
 #pragma once
 
+bool screenCard();   // 在 screens.h
+
 // ---------- 序列埠印出目前狀態 ----------
 void serialHand(const char* label, const int* cards, int n, bool hideHole) {
   Serial.print(label);
@@ -61,8 +63,9 @@ void changed() {
 void onCard(int id) {
   if (id == CARD_NONE) return;
   ledInput();
-  if (menuOpen) { warn("MENU OPEN", "Close menu first"); return; }
   if (id == CARD_UNKNOWN) { warn("UNKNOWN", "Not a card"); return; }
+  if (!screenCard()) return;
+  if (menuOpen) { warn("MENU OPEN", "Close menu first"); return; }
   if (!cardInShoe(id)) { warn("DUPLICATE", "Card already dealt"); return; }
   if (!gameAddCard(id)) { warn("FULL", "Too many cards"); return; }
   beepCard();

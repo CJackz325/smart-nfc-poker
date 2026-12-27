@@ -39,10 +39,11 @@ void beepShuffleDue() { beep(2, 250, 150); }  // 該洗牌了：長嗶 2 聲
 void beepClick() { beep(1, 15); }         // 選單移動：很短的一聲
 
 // ---------- LED 燈號：恆亮＝現在的狀態，閃爍＝剛發生的事 ----------
-// 狀態（恆亮）：黃＝等待刷卡；紅＝不能刷卡（選單打開、牌盒空了）
+// 狀態（恆亮）：黃＝等待刷卡；紅＝不能刷卡（選單打開、正在連 Wi-Fi、牌盒空了）
 // 事件（閃爍）：綠閃一下＝刷卡成功；紅快閃＝錯誤（跟 OLED 警告一起）
 // 結算（閃到下一個輸入）：贏＝綠閃（Blackjack 閃更快）；輸＝紅閃；平手＝黃閃
 extern bool menuOpen;            // 在 display.h
+bool cardsAllowed();             // 在 screens.h：現在這一頁能不能刷牌
 
 enum LedColor { LC_NONE, LC_RED, LC_YELLOW, LC_GREEN };
 const unsigned long OK_FLASH_MS = 200;      // 刷卡成功綠燈亮多久
@@ -85,7 +86,7 @@ void updateLeds() {
     unsigned long period = (outcome == OUT_BJ_WIN) ? FAST_BLINK_MS : BLINK_MS;
     c = blinkOn(period) ? rc : LC_NONE;
   }
-  else if (menuOpen || cardsLeft() == 0) c = LC_RED;
+  else if (menuOpen || !cardsAllowed() || cardsLeft() == 0) c = LC_RED;
   else c = LC_YELLOW;
   if (c != last) { setLed(c); last = c; }
 }

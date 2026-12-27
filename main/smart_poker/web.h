@@ -9,7 +9,20 @@
 #include <WebServer.h>
 #include "web_page.h"
 
-WebServer server(80);
+// 瀏覽器常會先開一條連線放著不用，原本的 WebServer 會等它 5 秒，這段時間別的要求都卡住
+// （網頁會慢好幾秒才更新）。改成最多等 0.2 秒
+struct PokerServer : WebServer {
+  using WebServer::WebServer;
+  void tick() {
+    handleClient();
+    if (_currentStatus == HC_WAIT_READ && millis() - _statusChange > 200) {
+      closeClient();
+      _currentStatus = HC_NONE;
+    }
+  }
+};
+
+PokerServer server(80);
 const int JSON_MAX = 1024;
 char webJson[JSON_MAX] = "{}";       // 兩個核心共用，要先拿到 webLock 才能讀寫
 SemaphoreHandle_t webLock;
@@ -37,7 +50,8 @@ void jsonHand(JsonBuf& j, const char* key, const int* cards, int n, bool hideHol
 void buildState(char* out, int cap) {
   const char* PH[5] = { "WAIT", "DEAL", "PLAYER", "DEALER", "END" };
   JsonBuf j = { out, cap, 0 };
-  j.add("{\"boot\":%lu,\"no\":%d,\"mode\":%d,\"ph\":\"%s\"", (unsigned long)bootId, roundNumber(), mode, PH[phase]);
+  const char* SC[4] = { "TITLE", "SELECT", "CONNECT", "GAME" };
+  j.add("{\"sc\":\"%s\",\"boot\":%lu,\"no\":%d,\"mode\":%d,\"ph\":\"%s\"", SC[screen], (unsigned long)bootId, roundNumber(), mode, PH[phase]);
   jsonHand(j, "p", pCards, pN, false);
   jsonHand(j, "d", dCards, dN, !holeShown);
   j.add(",\"left\":%d,\"w\":%d,\"l\":%d,\"t\":%d", cardsLeft(), totalWins(), totalLosses(), totalPushes());
@@ -56,7 +70,7 @@ void buildState(char* out, int cap) {
 void webPublish() {
   static unsigned long at = 0;
   static char next[JSON_MAX];
-  if (millis() - at < 100) return;
+  if (netState != NET_JOINED || millis() - at < 100) return;
   at = millis();
   buildState(next, JSON_MAX);
   if (xSemaphoreTake(webLock, 0) != pdTRUE) return;   // 網路任務正在用，下次再更新
@@ -75,15 +89,20 @@ void handleState() {
 }
 
 void netTask(void*) {
-  netBegin();
   server.on("/", HTTP_GET, []() { server.send_P(200, "text/html; charset=utf-8", WEB_PAGE); });
   server.on("/api/state", HTTP_GET, handleState);
   server.onNotFound([]() { server.send(404, "text/plain", "Not found"); });
-  server.begin();
+  bool serving = false;
   for (;;) {
     netPoll();
-    server.handleClient();
-    vTaskDelay(pdMS_TO_TICKS(5));
+    bool up = netState == NET_JOINED;
+    if (up != serving) {               // 連上才開網頁伺服器，斷線或離線就關
+      serving = up;
+      if (up) { server.begin(); if (MDNS.begin(NET_NAME)) MDNS.addService("http", "tcp", 80); }
+      else { server.stop(); MDNS.end(); }
+    }
+    if (up) server.tick();
+    vTaskDelay(pdMS_TO_TICKS(up ? 5 : 50));
   }
 }
 

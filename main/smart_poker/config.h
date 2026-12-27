@@ -40,10 +40,9 @@ const unsigned long REMIND_SWAP_MS = 1500; // 結算畫面最下面「原因 ↔
 
 // ================= 網路（Wi-Fi 帳號密碼在 secrets.h） =================
 const char* NET_NAME = "smart-poker";     // 網頁也可以打 http://smart-poker.local
-const char* HOTSPOT_SSID = "SmartPoker";  // 連不上 Wi-Fi 時自己開的熱點
-const char* HOTSPOT_PASS = "poker2121";   // 至少 8 個字；只能看網頁，不能操作
 const unsigned long WIFI_TRY_MS = 12000;  // 每個 Wi-Fi 最多試多久
-const unsigned long WIFI_LOST_MS = 8000;  // 斷線多久才重新連
+const unsigned long WIFI_LOST_MS = 5000;  // 斷線多久才算真的斷線
+#define WIFI_TX_POWER WIFI_POWER_11dBm    // 發射功率；離熱點太遠連不上就改 WIFI_POWER_19_5dBm
 
 // ================= 其他 =================
 const unsigned long WARN_SHOW_MS = 1500;  // 警告畫面顯示多久

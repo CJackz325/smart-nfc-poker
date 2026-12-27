@@ -89,7 +89,7 @@ const pt=c=>{const r=c%13;return r==0?1:r>=9?10:r+1};
 const val=h=>{const s=h.reduce((a,c)=>a+pt(c),0);return h.some(c=>c%13==0)&&s+10<=21?s+10:s};
 const PH={WAIT:'等待刷牌',DEAL:'發牌中',PLAYER:'輪到玩家',DEALER:'莊家補牌'},RES={W:'玩家贏',L:'莊家贏',P:'平手'};
 const WHY={'Dealer BUST':'莊家爆牌','Player BUST':'玩家爆牌','Higher total':'玩家點數較大','Dealer higher':'莊家點數較大','Same total':'點數相同','Both Blackjack':'雙方 Blackjack','Blackjack!':'Blackjack','Dealer Blackjack':'莊家 Blackjack'};
-const WARN={'DUPLICATE':'這張牌已經發過了','UNKNOWN':'這張牌沒有登錄過','NO READ':'沒讀到，請再刷一次','MENU OPEN':'選單開著，先關掉才能刷牌','NO STAND':'現在不能停牌','NO UNDO':'沒有可以復原的動作','IN ROUND':'這局打完才能換模式','FULL':'牌太多了'};
+const WARN={'DUPLICATE':'這張牌已經發過了','UNKNOWN':'這張牌沒有登錄過','NO READ':'沒讀到，請再刷一次','MENU OPEN':'選單開著，先關掉才能刷牌','NO STAND':'現在不能停牌','NO UNDO':'沒有可以復原的動作','IN ROUND':'這局打完才能換模式','FULL':'牌太多了','WAIT':'正在連 Wi-Fi，請等一下'};
 let had={},last='',fails=0,first=true;
 
 function hand(id,h,key){
@@ -107,6 +107,7 @@ function render(g){
   $('dv').textContent=g.d.length?val(g.d.filter(c=>c>=0))+(hole?'+?':''):'–';
   $('msg').className=end?g.r:'';
   $('msg').textContent=end?RES[g.r]+'：'+(WHY[g.why]||g.why):PH[g.ph];
+  if(g.sc!='GAME'){$('msg').className='';$('msg').textContent=g.sc=='CONNECT'?'重新連線中':'請在 ESP32 上選擇模式，或直接刷牌'}
   $('note').textContent=g.warn?WARN[g.warn]||g.warn:g.menu?'選單開著，暫停刷牌':g.shuffle?`牌盒剩 ${g.left} 張，請洗牌`:'';
   $('mode').innerHTML=`<span class="m${g.mode}"></span>`+(two?'Mode 2 跟建議':'Mode 1 隨性玩');
   $('no').textContent='#'+g.no;$('left').textContent=g.left+' 張';
@@ -121,7 +122,7 @@ function render(g){
   first=false;
 }
 function net(ok){
-  $('net').className=ok?'ok':'bad';$('net').textContent=ok?'已連上 ESP32':'跟 ESP32 斷線，重新連線中';
+  $('net').className=ok?'ok':'bad';$('net').textContent=ok?'已連上 ESP32':'連不到 ESP32（斷線或離線模式）';
   document.body.classList.toggle('off',!ok);
 }
 async function poll(){
