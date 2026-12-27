@@ -23,7 +23,8 @@ p{margin:0}
 
 /* 牌桌 */
 #table{display:grid;grid-template-columns:minmax(0,1fr) 300px;background:var(--deep);border:2px solid var(--gold);border-radius:28px;overflow:hidden}
-#play{padding:22px clamp(16px,3vw,36px);display:grid;gap:10px}
+#play{padding:22px clamp(16px,3vw,36px) 0;display:grid;gap:10px;grid-template-rows:auto auto auto 1fr}
+#say{display:flex;flex-direction:column;justify-content:center;min-height:76px;padding-bottom:10px}
 .hand{display:grid;grid-template-columns:112px minmax(0,1fr);gap:16px;align-items:center}
 .hand b{display:block;white-space:nowrap;font-size:44px;line-height:1.1;font-weight:700}
 .cards{display:flex;min-height:134px;padding-right:40px}
@@ -41,7 +42,7 @@ p{margin:0}
 @keyframes deal{from{transform:translate(60px,-40px) rotate(8deg);opacity:0}}
 .rule{display:flex;align-items:center;gap:14px;color:var(--gold);font-size:14px}
 .rule::before,.rule::after{content:"";flex:1;height:1px;background:var(--gold);opacity:.5}
-#msg{font-size:18px;font-weight:700;color:var(--ink);text-align:center}
+#msg{font-size:20px;font-weight:700;color:var(--ink);text-align:center}
 #msg.W,#msg.L,#msg.P{color:var(--c)}
 #side{background:var(--felt);border-left:2px solid var(--gold);padding:22px;display:flex;flex-direction:column;gap:14px}
 #side dl{margin:0;display:grid;grid-template-columns:1fr 1fr;gap:12px}
@@ -73,7 +74,7 @@ table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
 th{position:sticky;top:0;background:#0f4231;font-weight:400;color:var(--soft);font-size:14px;text-align:left}
 th,td{padding:9px 14px;border-bottom:1px solid var(--line);white-space:nowrap}td.red,td .red{color:#ff9a8a}
 #none{padding:28px;text-align:center;color:var(--soft)}
-#note{min-height:1.55em;text-align:center;font-size:15px;color:var(--gold)}
+#note{text-align:center;font-size:15px;color:var(--gold)}
 #rec{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;padding-block:20px 26px;margin:0}
 #rec div{background:var(--deep);border:1px solid var(--line);border-radius:14px;padding:12px 18px 14px}
 #rec dd{font-size:40px;font-variant-numeric:tabular-nums}#rec :is(.W,.L,.P)>*{color:var(--c)}
@@ -91,8 +92,7 @@ th,td{padding:9px 14px;border-bottom:1px solid var(--line);white-space:nowrap}td
     <div class="hand"><div>莊家<b id="dv">–</b></div><div class="cards" id="dc"></div></div>
     <p class="rule">莊家滿 17 點停牌</p>
     <div class="hand"><div>玩家<b id="pv">–</b></div><div class="cards" id="pc"></div></div>
-    <p id="msg" aria-live="polite"></p>
-    <p id="note" aria-live="polite"></p>
+    <div id="say"><p id="msg" aria-live="polite"></p><p id="note" aria-live="polite"></p></div>
   </div>
   <div id="side">
     <p id="mode" style="font-size:20px;font-weight:700"></p>
@@ -115,7 +115,7 @@ th,td{padding:9px 14px;border-bottom:1px solid var(--line);white-space:nowrap}td
   </div>
 </section>
 <section>
-  <div class="top"><div><h2>歷史紀錄</h2><p class="soft" id="cnt"></p></div><button id="load">從 Notion 載入歷史紀錄</button></div>
+  <div class="top"><div><h2>歷史紀錄</h2><p class="soft" id="cnt"></p><p class="soft">時間（時:分:秒）是這局確定、寫入紀錄的那一刻。</p></div><button id="load">從 Notion 載入歷史紀錄</button></div>
   <div id="scroll" tabindex="0"><table><thead><tr><th>局</th><th>時間</th><th>模式</th><th>玩家</th><th>莊家</th><th>結果</th><th>跟建議一致</th><th>Notion</th></tr></thead><tbody id="log"></tbody></table><p id="none"></p></div>
 </section>
 </main>
@@ -165,7 +165,7 @@ const GOLD='#d8a93c',BLUE='#63b3ea',UP=['未上傳','排隊中','上傳中','已
 let now=[],old=[],all=[],ver=null,hist='idle';
 function parse(l,up){const[v,id,t,n,m,p,d,r,why,same,dec]=l.split('|');return{id,t:+t,n:+n,m:+m,p:p.split(',').map(Number),d:d.split(',').map(Number),r,why,same:+same,dec:+dec,up}}
 const cards=h=>h.map(c=>{const s=c/13|0,x=S[s]+'\uFE0E'+(R[c%13]=='T'?'10':R[c%13]);return s==1||s==2?`<span class="red">${x}</span>`:x}).join(' ')+`（${val(h)}）`;
-const when=t=>{if(!t)return'—';const d=new Date(t*1e3),z=x=>String(x).padStart(2,'0');return`${d.getMonth()+1}/${d.getDate()} ${z(d.getHours())}:${z(d.getMinutes())}`};
+const when=t=>{if(!t)return'—';const d=new Date(t*1e3),z=x=>String(x).padStart(2,'0');return`${d.getMonth()+1}/${d.getDate()} ${z(d.getHours())}:${z(d.getMinutes())}:${z(d.getSeconds())}`};
 function merge(){
   const ids=new Set(now.map(x=>x.id)),seen=new Set();
   all=old.filter(x=>!ids.has(x.id)&&!seen.has(x.id)&&seen.add(x.id)).sort((a,b)=>a.t-b.t).concat(now);
