@@ -114,6 +114,11 @@ smart-nfc-poker/
 
 各模組分工、操作細節和 Notion 設定見[主程式說明](main/README.md)。
 
-## 製作說明
+## 貢獻者
 
-本專案全程使用 AI（Claude）協助，包含程式、網頁、接線圖和說明文件。需求規劃、硬體組裝和實機測試由作者完成。
+| 貢獻者 | 負責內容 |
+|---|---|
+| [CJackz325](https://github.com/CJackz325) | 需求規劃、硬體組裝、實機測試 |
+| [Claude](https://claude.com/claude-code)（AI） | 協助撰寫程式、網頁、接線圖和說明文件 |
+
+本專案全程使用 AI 協助完成。
