@@ -155,7 +155,7 @@ void drawMain() {
       oledCount(34);
       if (phase == PH_PLAYER && showHint) {
         display.setCursor(0, 44);
-        display.printf("Bust%d%% Adv:%s", bustPercent(), advice());
+        display.printf("Bust%d%% Adv:%s%s", bustPercent(), advice(), adviceByCount() ? "*" : "");  // * = 因為 TC 改變
       }
     } else if (phase == PH_PLAYER) {
       display.setCursor(0, 38);
