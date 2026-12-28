@@ -18,7 +18,7 @@ struct PokerServer : WebServer {
   void tick() {
     handleClient();
     if (_currentStatus == HC_WAIT_READ && millis() - _statusChange > 200) {
-      closeClient();
+      _currentClient = NetworkClient();   // 關掉這條連線（3.x 核心沒有 closeClient()）
       _currentStatus = HC_NONE;
     }
   }
